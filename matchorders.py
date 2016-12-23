@@ -54,7 +54,12 @@ def matchOrders(orders, priceListVO, priceListMO):
                        print "\nWARN: nedokazu zkonvertovat mnozstvi gramy => kusy\n" \
                                "WARN: objednavka: %s\nWARN: cenik: %s" \
                                % (o, priceListVO[ik])
-               
+
+               # zkontroluj jestli je vubec nejaky objem
+               elif o["quantity"] == 0:
+                   # pozadovane mnozstvi je nula => ignoruj
+                   o["unit"] = priceListVO[ik]["unit"]
+ 
                # znovu otestuj    
                if o["unit"] != priceListVO[ik]["unit"]:
                    print "\nERR: rozchazi se jednotky v objednavce a VO ceniku:\n" \
@@ -144,7 +149,9 @@ if __name__ == "__main__":
     weight = 0
     orderCount = 0
 
-    for ik in items.keys():
+    itemkeys = items.keys()
+    itemkeys.sort()
+    for ik in itemkeys:
 
         print
         #print str(items[ik])

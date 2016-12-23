@@ -12,14 +12,14 @@ import buyprice
 packingPriceList= { 
     itemkey.makeItemKey("999 00443"): {
         "item": "999 00443",
-        "description": unicode("balné < 1 kg", "utf-8"),
+        "description": u"balné < 1 kg",
         "unit": "ks",
         "price": buyprice.fullPackingPrice,
         "line": -1
     },
     itemkey.makeItemKey("999 000498"): {
         "item": "999 000498",
-        "description": unicode("balné - sáček s polepkou", "utf-8"),
+        "description": u"balné - sáček s polepkou",
         "unit": "ks",
         "price": buyprice.smallBagPrice,
         "line": -1,
@@ -53,7 +53,7 @@ def readPriceList(fileName):
         t = line.strip().split(" ")
         #print t
 
-        if t[-1] != unicode("Kč", "utf-8"): #test na "Kc" na konci
+        if t[-1] != u"Kč": #test na "Kc" na konci
             continue #zda se ze to neni radka ceniku
         n = None
         try:

@@ -35,9 +35,10 @@ def getWholesaleLevel(quantity, priceListVOEntry):
     # Pro čajové bonbony, kandovaný cukr a směsi koření platí stejné obchodní podmínky.
     # Minimální množství balených čajů a dóz určené k prodeji je stanoveno na 3 kusy od jednotlivého druhu
     # a velikosti bez ohledu na to, zda jsou dózy prázdné, či zda je v nich zabalen čaj.
+    # U ostatních druhů volně sypaného zboží (ovocné a rostlinné čaje) je minimální množství jednoho druhu určené k odběru 1 kg.
     #
 
-    vo = 0 #by default
+    vo = 0 #false by default
 
     # prodej na kusy
     if priceListVOEntry["unit"] in ("ks", "bal"):
@@ -46,24 +47,36 @@ def getWholesaleLevel(quantity, priceListVOEntry):
 
     # prodej na vahu
     elif priceListVOEntry["unit"] == "g":
-        if priceListVOEntry["price"] >= 1500.0:
-            if quantity >= 300:
-                vo = 2
 
-        elif priceListVOEntry["price"] >= 1000.0:
-            if quantity >= 500:
-                vo = 2
-
-        elif priceListVOEntry["price"] >= 370:
-            # <1kg je balne 48, >=1kg bez balneho
+        # pokud je rostliny caj - kod 600-749
+        if priceListVOEntry["item"][:2] in ("60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74"):
+            # rostliny caj - VO pouze od 1 kg
             if quantity >= 1000:
                 vo = 2
-            elif quantity >= 500:
-                vo = 1 #balne 48 Kc
 
-        else: #price < 370
-            if quantity >= 1000:
-                vo = 2
+        else:
+            # opravdovy caj
+            # podle posledni objednavky to empiricky vypada ze VO zacina tolerantne uz od ceny 1497 Kc
+            if priceListVOEntry["price"] >= 1497.0: #1500.0:
+                if quantity >= 300:
+                    vo = 2
+
+            # jsou k nam tolerantni :-)
+            elif priceListVOEntry["price"] >= 997.0: #1000.0:
+                if quantity >= 500:
+                    vo = 2
+
+            elif priceListVOEntry["price"] >= 370:
+                # <1kg je balne 48, >=1kg bez balneho
+                # jsou k nam velmi tolerantni i na vaze
+                if quantity >= 900: #1000:
+                    vo = 2 #bez balneho
+                elif quantity >= 500:
+                    vo = 1 #balne 48 Kc
+
+            else: #price < 370
+                if quantity >= 1000:
+                    vo = 2
 
     return vo
 
@@ -114,6 +127,7 @@ def calculateBuyPrices(items):
     for ik in items.keys():
 
         # zjisti jestli se bude platit balne 48 kc
+        # wsLevel: 0=MO, 1=ano balne 48 Kc (VO), 2=cisty VO bez balneho
         # plati se jen pro VO caje v cenách od 370 Kč do 1.000 Kč/kg a hmotnost mensi nez 1kg
         if items[ik]["wholesale"]:
             items[ik]["wsLevel"] = getWholesaleLevel(items[ik]["quantity"], items[ik]["priceList"])
@@ -132,12 +146,20 @@ def calculateBuyPrices(items):
         # projed vsechny objednavky caje
         for o in items[ik]["orders"]:
 
+            # spocti objem vsech objednavek stejneho caje od jednoho kupujiciho
+            buyerQuantity = 0
+            for i in items[ik]["orders"]:
+                if i["name"] == o["name"]:
+                    buyerQuantity = buyerQuantity + i["quantity"]
+
             # nastav wholesaleLevel pro pozdejsi rozuctovani balneho
             if items[ik]["wholesale"]:
-                o["wsLevel"] = getWholesaleLevel(o["quantity"], items[ik]["priceList"])
+                # nastav wholesale level ne podle baliku, ale podle toho kolik kupujici dohromady objednava
+                #o["wsLevel"] = getWholesaleLevel(o["quantity"], items[ik]["priceList"])
+                o["wsLevel"] = getWholesaleLevel(buyerQuantity, items[ik]["priceList"])
             else:
                 o["wsLevel"] = 0 #neni k dispozici VO cenik
-            #print o
+            #print "O, buyerQuantity, wsLevel:", o, buyerQuantity, wsLevel
 
             # projed vsechny balicky caje v kazde objednavce
             for p in o["packages"]:
@@ -168,7 +190,13 @@ def calculateBuyPrices(items):
                                 firstPackingPrice = None
                             else:
                                 # druhy a dalsi balicek - cena podle pytliku
-                                buy["packingPrice"] = buy["bagPrice"]
+                                # UPDATE PODLE VYUCTOVANI Z OBCHODU: pokud clovek objednava vetsi mnozstvi nez se vejde do pytliku
+                                # a pytliky jsou vytizene naplno, tak nepocitat kupujicimu balne
+                                # (tezko rict jestli obchodu vydrzi tato zasada do budoucna - neodpovida totiz velkoobchodnim podminkam)
+                                if q < buyerQuantity and "maxLoad" in p and p["maxLoad"]:
+                                    buy["packingPrice"] = 0.0
+                                else:
+                                    buy["packingPrice"] = buy["bagPrice"]
 
                         else:
                             # maloobchod, MO cenik plati od 100g vyse. pokud se kupuje 50g, pripocitava se 12 kc navic
@@ -210,8 +238,7 @@ def calculateBuyPrices(items):
     q2 = packingCount.get(largeBagPrice, 0) * largeBagPrice / fullPackingPrice #prepocti na cela balna
     ik = itemkey.makeItemKey("999 00443")
     pl = pricelist.packingPriceList[ik]
-    desc2 = unicode("poloviční %s (%dx)", "utf-8") \
-            % (pl["description"], packingCount[largeBagPrice])
+    desc2 = u"poloviční %s (%dx)" % (pl["description"], packingCount[largeBagPrice])
     items[ik] = {
             "wholesale": True,
             "wsLevel": 2,
@@ -357,10 +384,10 @@ if __name__ == "__main__":
     print "\n============================== zpracovani objednavek ===================================="
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)
 
-    print "\n============================== estimate baleni  ===================================="
+    print "\n============================== estimate baleni ===================================="
     packages.estimatePackages(items)
 
-    print "\n============================== vypocteni kupni ceny  ===================================="
+    print "\n============================== vypocteni kupni ceny ===================================="
     calculateBuyPrices(items)
 
 
@@ -386,13 +413,6 @@ if __name__ == "__main__":
         elif items[ik]["wsLevel"] == 2:
             vomo = "VELKOOBCHOD"
 
-        #if items[ik]["wholesale"]:
-        #    if getPackingPrice(ik, items[ik]["quantity"], priceListVO) > 0:
-        #        vomo = "VELKOOBCHOD s BALNYM"
-        #    else:
-        #        vomo = "VELKOOBCHOD"
-        #else:
-        #    vomo = "maloobchod"
 
         print ( "== %s - %s (%s, VOprice=%d, quantity=%d%s) ==" \
                 % (ik, items[ik]["priceList"]["description"], \
@@ -403,6 +423,17 @@ if __name__ == "__main__":
 
             #print "   %s" % (str(o))
 
+            # pocitani statistik
+            if items[ik]["wholesale"]:
+                s = stats["vo"]
+            else:
+                s = stats["mo"]
+
+            if o["unit"] == "g":
+                s["weight"] = s["weight"] + o["quantity"]
+            elif o["unit"] == "ks" and "unitWeight" in o["priceList"]:
+                s["weight"] = s["weight"] + o["quantity"] * o["priceList"]["unitWeight"]
+
             # napis pro VO level
             if o["wsLevel"] == 0:
                 vo = ""
@@ -410,25 +441,6 @@ if __name__ == "__main__":
                 vo = " - (VO mnozstvi s BALNYM)"
             elif o["wsLevel"] == 2:
                 vo = " - (VO mnozstvi)"
-
-
-            #if isWholesale(ik, o["quantity"], priceListVO):
-            #    if getPackingPrice(ik, o["quantity"], priceListVO) > 0:
-            #        vo = " - (VO mnozstvi s BALNYM)"
-            #    else:
-            #        vo = " - (VO mnozstvi)"
-            #else:
-            #    vo = ""
-
-            # pocitani statistik
-            if items[ik]["wholesale"]:
-                s = stats["vo"]
-            else:
-                s = stats["mo"]
-            if o["unit"] == "g":
-                s["weight"] = s["weight"] + o["quantity"]
-            elif o["unit"] == "ks" and "unitWeight" in priceListVO[ik]:
-                s["weight"] = s["weight"] + o["quantity"] * priceListVO[ik]["unitWeight"]
 
 
             if o["unit"] == "vzorek":

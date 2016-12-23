@@ -4,6 +4,17 @@
 
 
 #
+# odstrani uzovky na zacatku a konci stringu - obcas je pridava excel
+#
+def stripQuotes(s):
+
+    s = s.strip()
+    while len(s) > 0 and s[0] == '"' and s[-1] == '"':
+        s = s[1:-1]
+    return s
+
+
+#
 # nacti objednavku - export z excelu / tab separated values
 # vraci dict: { name:[ {order1}, {order2}, ... ], ... }
 #
@@ -15,16 +26,49 @@ def readOrders(fileName):
     text = fd.read()
     fd.close()
 
+    columnIndex = {}
     ln = 0
     for line in text.splitlines():
 
         ln = ln + 1
         line = unicode(line, "windows-1250")
 
+        # #       kdo     co      popis   pozn.   kolik
         # 231     patrik.modesto  211     211 - Formosa Special MI XIANG Wild Black Tea - 120g    4 ks
         # 276     jan.sechovec    707 000 342     707 000342 - Le Touareg - 100g  100
         t = line.split("\t")
         #print t
+
+        # prvni radek je zahlavi - zkontroluj pozice sloupcu
+        # znak '#' na zacatku neni komentar ale napis v zahlavi
+        if ln == 1:
+            # ze zahlavi jisti pozice dulezitych sloupcu - povinne jsou pouze kdo, co a kolik
+            i = 0
+            while i < len(t):
+                t[i] = t[i].lower()
+                if t[i] in (u"#", u"ř", u"ř.", u"radek", u"řádek", u"line", ):
+                    columnIndex["line"] = i
+                elif t[i] in (u"kdo", u"jmeno", u"jméno", ):
+                    columnIndex["name"] = i
+                elif t[i] in (u"co", u"kod", u"kód", ):
+                    columnIndex["item"] = i
+                elif t[i] in (u"popis", u"nazev", u"název", ):
+                    columnIndex["description"] = i
+                elif t[i] in (u"pozn", u"pozn.", u"poznámka", u"comment", ):
+                    columnIndex["comment"] = i
+                elif t[i] in (u"kolik", u"mnozstvi", u"množství", ):
+                    columnIndex["quantity"] = i
+                i = i + 1
+
+            # zkontroluj pritomnost povinnych sloupcu - kdo, co, kolik
+            if "name" not in columnIndex \
+                    or "item" not in columnIndex \
+                    or "quantity" not in columnIndex:
+                print "ERR: v zahlavi nenalezene povinne sloupce 'kdo', 'co' a 'kolik' (%s, line %d): >>>%s<<<" % (fileName, ln, line)
+                return orders
+            # dalsi radek z objednavky
+            continue
+
 
         if len(t) <= 1:
             continue #empty line
@@ -36,13 +80,27 @@ def readOrders(fileName):
             print "ERR: podivny radek (%s, line %d): >>>%s<<<" % (fileName, ln, line)
             continue #podivna radka
 
-        lineTxt = t[0]
-        name = t[1]
-        itemTxt = t[2]
-        desc = t[3]
-        quantityTxt = t[4]
+        # nacti povinne sloupce
+        name = stripQuotes(t[columnIndex["name"]])
+        itemTxt = stripQuotes(t[columnIndex["item"]])
+        quantityTxt = stripQuotes(t[columnIndex["quantity"]])
 
-        # parse item no.
+        # nacti optional sloupce
+        if "line" in columnIndex:
+            lineTxt = stripQuotes(t[columnIndex["line"]])
+        else:
+            lineTxt = ""
+        if "description" in columnIndex:
+            desc = stripQuotes(t[columnIndex["description"]])
+        else:
+            desc = ""
+        if "comment" in columnIndex:
+            comment = stripQuotes(t[columnIndex["comment"]])
+        else:
+            comment = ""
+
+
+        # preparsuj cislo produktu
         t = itemTxt.split(" ")
         item = t[0]
         try:
@@ -55,7 +113,7 @@ def readOrders(fileName):
             for i in t[1:]:
                 item = item + i
 
-        # parse quantity
+        # preparsuj pozadovane mnozstvi
         quantity = 0
         unit = ""
         t = quantityTxt.lower().strip().split(" ", 1)
@@ -94,6 +152,7 @@ def readOrders(fileName):
                 "name": name,
                 "item": item,
                 "description": desc,
+                "comment": comment,
                 "quantity": quantity,
                 "unit": unit }
 
@@ -102,7 +161,7 @@ def readOrders(fileName):
             orders[name].append(o)
         else:
             # uzivatel jeste neexistuje - zaloz ho
-            orders[name] = [ o, ]
+            orders[name] = [o, ]
 
     return orders
 
@@ -113,7 +172,7 @@ if __name__ == "__main__":
     orders = readOrders("objednavka.txt")
  
     for name in orders:
-        print "== %s ==" % (name)
+        print ("== %s ==" % (name)).encode("utf-8")
         for o in orders[name]:
             print "   %s" % (str(o))
 

@@ -6,7 +6,9 @@
 # kolik se vejde do maleho pytliku caje
 smallPackageMaxContent = {
     "default": 100, # default mnozstvi, ostatni jsou vyjimky
+    "150": 200, # assam khongea
     "213": 200, # dung ti
+    "243-611": 50, # mao feng black tea
     "264": 200, # dragon bean
     "270": 50, # pai mu tany
     "272": 50,
@@ -14,12 +16,14 @@ smallPackageMaxContent = {
     "274": 50,
     "281": 50,
     "282": 50, # bai cha
+    "286": 200, # qing shuan king tie guanyin
+    "288": 50, # phoenix dan cong
     "290": 200, # gunpowder
     "293": 200,
     "301": 150, # lung ching
     "302": 150,
     "303": 150,
-    "304": 150,
+    "304": 150, #lung ching shi feng
     "309": 150,
     "312": 200, # mini tuo cha
     "312-118": 200,
@@ -27,25 +31,37 @@ smallPackageMaxContent = {
     "323": 250, # genmaicha
     "325": 250, # sencha
     "326": 300,
+    "329": 250, # gyokuro
     "330": 250, # kukicha
-    "334": 200,
+    "334": 250,
     "335": 200, # sencha
     "336": 250, # genmaicha
+    "354": 50, # white monkey
     "363": 200, # green snail
     "366": 200, # black snail
-    #"372": 200, # cloud mist
     "374": 200, # green mist
+    "379": 150, # puerh small leaf
     "380": 200, # king of puerh
+    "383": 50, # huang shan mao feng
     "385": 200, # green mist
     "600": 200, # sun da capo
+    "614": 250, # granny's garden
     "703": 200, # rooibos
     "709-734": 300, # yogi
     "707-342": 200, # le touareg
     "711": 200, # mate carnival
 }
 
+# kolik caje se vejde maximalne do velkeho pytliku
+largePackageMaxContent = {
+    "default": 1000, # default mnozstvi standardni hustota caje
+    "270": 500, # pai mu tan
+    "705": 500, # lemon grass
+    "706": 500, # nana
+}
+
 # jake musi byt minimal mnozstvi aby se dalo dat do velkeho pytliku
-largePackageMinContent = 300 #pro default hustotu caje
+largePackageMinContent = 200 #pro default hustotu caje
 
 
 #
@@ -73,12 +89,27 @@ def estimatePackages(items):
             # posun hranici velkeho pytliku aby zacinalo az za malym pytlikem
             largePackMin = smallPackMax + 1 #1g rozdil, neni hezke
         else:
+            # pokud by byly 3 pytliky tak dat uz velky
+            if 2 * smallPackMax < largePackMin:
+                largePackMin = 2 * smallPackMax + 1
+
+            """
             # pro ridke caje uprav primerene min hranici velkeho pytliku
             density = float(smallPackMax) / smallPackageMaxContent["default"]
             if density < 1:
                 # v obchode to delaji pocitove - neni to 100% podle hustoty, ale spis tak 75% vliv hustoty
                 # uvidime jak to vyjde, kdyztak je potreba hybat prostrednim cislem 0.75
                 largePackMin = largePackMin * (((density - 1.0) * 0.75) + 1.0)
+            """
+
+        # (pro VO) max objem velkeho pytliku
+        #density = float(smallPackMax) / smallPackageMaxContent["default"]
+        #largePackMax = density * largePackageMaxContent
+        # preforcuj pripadne vypoctenou hodnotu
+        if ik in largePackageMaxContent:
+            largePackMax = largePackageMaxContent[ik]
+        else:
+            largePackMax = largePackageMaxContent["default"]
 
         # (pro MO) pouzij pouze default velikost a polovicni velikost pytliku
         smallPackDefault = smallPackageMaxContent["default"]
@@ -99,8 +130,16 @@ def estimatePackages(items):
                     ### VO: caje prodavane na vahu
                     if o["quantity"] >= largePackMin:
                         # uz je dostatecne mnozstvi, dej velky pytlik
-                        pack = {"quantity": o["quantity"], "size": "large"}
-                        o["packages"].append(pack)
+                        q = o["quantity"]
+                        while q > 0:
+                            if q >= largePackMax:
+                                pack = {"quantity": largePackMax, "size": "large", "maxLoad": True }
+                                o["packages"].append(pack)
+                                q = q - largePackMax
+                            else:
+                                pack = {"quantity": q, "size": "large", "maxLoad": False }
+                                o["packages"].append(pack)
+                                q = 0
 
                     else:
                         # nasekat do malych pytliku
@@ -121,12 +160,12 @@ def estimatePackages(items):
                         while q > 0:
                             if q >= smallPackMax2:
                                 # pridej plny maly pytlik
-                                pack = {"quantity": smallPackMax2, "size": "small"}
+                                pack = {"quantity": smallPackMax2, "size": "small", "maxLoad": False }
                                 o["packages"].append(pack)
                                 q = q - smallPackMax2
                             else:
                                 # pridej zbytek
-                                pack = {"quantity": q, "size": "small"}
+                                pack = {"quantity": q, "size": "small", "maxLoad": False }
                                 o["packages"].append(pack)
                                 q = 0
 
@@ -156,18 +195,18 @@ def estimatePackages(items):
                     while q > 0:
                         if q >= smallPackDefault:
                             # pridej 100g pytlik (nebo mensi pokud nejsou vetsi)
-                            pack = {"quantity": smallPackDefault, "size": "small"}
+                            pack = {"quantity": smallPackDefault, "size": "small", "maxLoad": False }
                             o["packages"].append(pack)
                             q = q - smallPackDefault
                         elif q >= smallPackHalf:
                             # pridej 50g pytlik
-                            pack = {"quantity": smallPackHalf, "size": "small"}
+                            pack = {"quantity": smallPackHalf, "size": "small", "maxLoad": False }
                             o["packages"].append(pack)
                             q = q - smallPackHalf
                         #elif q >= 10:
                         #    # nouzovka - pridej 10g pytlik
                         #    print "WARN: pouzivam 10g pytlik ???\nWARN:    %s" % (o) 
-                        #    pack = {"quantity": smallPackHalf, "size": "small"}
+                        #    pack = {"quantity": smallPackHalf, "size": "small", "maxLoad": False }
                         #    o["packages"].append(pack)
                         #    q = q - 10
                         else:
@@ -212,7 +251,7 @@ if __name__ == "__main__":
     print "\n============================== zpracovani objednavek ===================================="
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)
 
-    print "\n============================== estimate baleni  ===================================="
+    print "\n============================== estimate baleni ===================================="
     estimatePackages(items)
 
 

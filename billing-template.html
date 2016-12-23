@@ -1,0 +1,135 @@
+{#- vim: set ft=htmldjango: -#}
+{# -*- coding: utf-8 -*- #}
+<html>
+<meta charset="utf-8">
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    font-weight: normal;
+    font-size: 10pt;
+    color: black;
+    background-color: white;
+    /*padding-left: 1em;*/
+}
+table { border-collapse: collapse; }
+th, td {
+    font-family: Arial, sans-serif;
+    font-weight: normal;
+    font-size: 8pt;
+    border-style: solid;
+    border-width: 1px;
+    border-color: #808080;
+    padding: 3px;
+    text-align: center;
+}
+th { /*font-size: 75%; font-weight: normal;*/ background-color: #e0e0e0; }
+td { /*font-size: 75%;*/ padding-left: 0.4em; padding-right: 0.4em; }
+hr { margin-top: 2em; /*border-bottom-width: 0px;*/ border-style: solid; border-color: #808080; }
+.tdLegenda { text-align: left; vertical-align: top; border-style: none; border-width: 0px; padding: 0px; }
+.legenda { font-size: 90%; margin-top: 0.4em; margin-bottom: 0.4em; }
+</style>
+
+<body>
+<h1>{{name}}</h1>
+
+<p>
+Celková cena: <b>{{"%.2f"|format(total.totalPriceRounded)}} Kč</b>
+(zaokroulení {{"%.2f"|format(total.totalPriceRounded - total.totalPrice)}} Kč)<br />
+Platbu prosím provést ideálně bezhotovostně – převodem na č.ú.: xxxxxxxxxx / xxxx
+</p>
+<p>
+Celková váha čajů: {{total.weight / 1000.0}} kg
+</p>
+
+<p>
+<table>
+<tr>
+<th>Kód</th>
+<th>Množství</th>
+<th>Popis</th>
+<th>Ceník</th>
+<th>Cena/J<br />[Kč]</th>
+<th>MJ</th>
+<th>Balné<br />[Kč]</th>
+<th>Celkem<br />[Kč]</th>
+</tr>
+
+{% for o in orders %}
+<tr>
+<td style="text-align: left;">{{o.item|replace(" ", "&nbsp;")}}</td>
+<td style="text-align: center;">{% if o.unit == "vzorek" %}vzorek{% elif o.quantity == 0 %}-{% else %}{{o.quantity}}&nbsp;{{o.unit}}{% endif %}</td>
+{#
+{% if o.unit == "vzorek" %}
+<td style="text-align: right;">
+vzorek
+</td> 
+{% elif o.quantity == 0 %}
+<td style="text-align: center;">
+-
+</td> 
+{% else %}
+<td style="text-align: right;">
+{{o.quantity}}&nbsp;{{o.unit}}
+</td> 
+{% endif %}
+#}
+<td style="text-align: left;">{{o.priceList.description}}{% if o.comment %} <b><i>| {{o.comment}}</i></b>{% endif %}</td> 
+<td>{% if o.wholesale %}VO{% else %}MO{% endif %}</td> 
+<td style="text-align: right;">{% if o.sellTotal.unitPrice > 0.0 %}{{"%.2f"|format(o.sellTotal.unitPrice)}}{% endif %}</td> 
+<td style="text-align: right;">{% if o.sellTotal.unitPrice > 0.0 and o.sellTotal.sellPrice > 0.0 %}{{o.sellTotal.sellPrice / o.sellTotal.unitPrice}}{% endif %}</td> 
+<td>{{o.nicePackingPrice|replace(" ", "&nbsp;")}}</td> 
+<td style="text-align: right;">{{"%.2f"|format(o.sellTotal.totalPrice)}}</td> 
+</tr>
+{% endfor %}
+</table>
+</p>
+
+<table>
+<tr>
+
+<td class="tdLegenda">
+<p class="legenda">
+&nbsp;
+</p>
+<p class="legenda">
+<b>Ceník</b> - VO=čaj byl za velkoobchodní cenu, MO=čaj byl za maloobchodní cenu se slevou 20%.
+</p>
+<p class="legenda">
+<b>Cena/J</b> - jednotková cena. U čajů prodávaných na váhu je to cena za 100g.
+U čajů prodávaných na kusy je to cena za 1 ks.
+U maloobchodně prodávaných čajů (na váhu) se liší jednotková cena za 50g a za 100g, protože je v tom rovnou započítaná cena balení.
+</p>
+<p class="legenda">
+<b>MJ</b> - počet množstevních jednotek. U čajů prodávaných na váhu je to počet "100g". U čajů prodávaných na kusy je to počet kusů.
+Dříve ve vyúčtování neseděl počet MJ u maloobchodních čajů prodávaných na váhu, teď už je to správně :-)
+</p>
+<p class="legenda">
+<b>Balné</b> - v balném je promítnutá dodatečná cena za "napytlíkování" celkového objemu čaje do několika menších balení
+(podle toho kdo kolik chtěl). Velikost balného tak závisí od počtu a velikosti jednotlivých objednávek na konkrétní čaj.
+Balné se rozúčtovává mezi všechny objednávající - v praxi to může být cokoliv od 0 do 48 Kč.
+Koho by zajímaly podrobnější informace, tak mi napište, je to na delší popis.
+Informace o balném jsou také ve VO obchodních podmínkách obchodu:
+<a href="http://www.caj.cz/index.php?page=obchodni-podminky-vo">http://www.caj.cz/index.php?page=obchodni-podminky-vo</a>.
+V kolonce balného je také započítaná cena 10 Kč za položku objednávky pro mě
+(děkuji za schovívavost ;-)), protože jinak bych se z toho asi zbláznil...)
+</p>
+<p class="legenda">
+<b>Celkem</b> - Výsledná cena za položku objednávky (= jednotková cena x MJ + balné).
+</p>
+</td>
+
+<td class=tdLegenda>
+&nbsp;<br />
+{# <img src="qr500.png" width="250" /> #}
+<img src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=0558&amp;vs=20161116&amp;message=caje%20{{name}}&amp;size=205" />
+</td>
+
+</tr>
+</table>
+
+<hr />
+</body>
+</html>
+<!-- ------------------------------------------------------------------------ -->
+

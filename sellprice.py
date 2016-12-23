@@ -2,8 +2,6 @@
 # -*- coding: utf-8 -*-
 #
 
-import math
-
 
 #
 # vypocitej prodejni cenu ke vsem polozkam (stary manual model)
@@ -29,17 +27,26 @@ def calculateSellPrices(items):
                         sell = { "sellPrice": 0.0,
                                 "unitPrice": 0.0 }
                     elif o["unit"] == "g":
-                        # slevu 3% si necham pro sebe
+                        # slevu 3% si necham pro sebe - pocitat z cenikove ceny
                         sell = { "sellPrice": p["buy"]["listPrice"],
-                                "unitPrice": p["buy"]["listPrice"] * 100 / p["quantity"] }
+                                "unitPrice": p["buy"]["listPrice"] * 100.0 / p["quantity"] }
                     else:
                         # VO prodej na kusy, slevu %3 schovat
                         sell = { "sellPrice": p["buy"]["listPrice"],
                                 "unitPrice": p["buy"]["listPrice"] / p["quantity"] }
                 else:
-                    # maloobchod - prodava se jako krabice (na kusy), 20% slevu nechat kupujicimu
-                    sell = { "sellPrice": p["buy"]["buyPrice"],
-                            "unitPrice": p["buy"]["buyPrice"] }
+                    # maloobchod - prodava se trochu jako krabice (na kusy)
+                    if o["unit"] == "vzorek":
+                        sell = { "sellPrice": 0.0,
+                                "unitPrice": 0.0 }
+                    elif o["unit"] == "g":
+                        # slevu 20% z MO listprice nechat kupujicimu - pocitat z buyprice
+                        sell = { "sellPrice": p["buy"]["buyPrice"],
+                                "unitPrice": p["buy"]["buyPrice"] * 100.0 / p["quantity"] }
+                    else:
+                        # MO prodej na kusy
+                        sell = { "sellPrice": p["buy"]["buyPrice"],
+                                "unitPrice": p["buy"]["buyPrice"] / p["quantity"] }
 
                 # uloz k package
                 p["sell"] = sell
@@ -47,8 +54,8 @@ def calculateSellPrices(items):
 
         # rozpocitej balne podle toho kolik kdo objednal
         if items[ik]["wsLevel"] == 2:
-            # rozpocitavat se bude pouze mezi lidma s nejvyssim vo levelem
             # vsem ve skupine sniz primerene balne o jedno zdarma
+            # rozpocitavat se bude pouze mezi lidma s nejvyssim WS levelem
             packing = 0.0
             bags = 0.0
             maxlevel = 0
@@ -70,8 +77,9 @@ def calculateSellPrices(items):
                         p["sell"]["packingPrice"] = p["buy"]["packingPrice"]
 
         elif items[ik]["wsLevel"] == 1:
+            # bylo balne 48 Kc - rozpoocitej to mezi vsechny lidi podle hmotnosti (jako kdyby to zvysilo cenu caje)
+            # cena caje se zvysi o rozdil 48 - cena prvniho (nejvetsiho) pytliku
             # rozpocitavat se bude na vsechny protoze vsichni tezi z lepsi ceny
-            # uctovane balne - ceny sacku rozpocitej jako do ceny caje (deleni podle hmotnosti)
             packing = 0.0
             bags = 0.0
             quantity = 0
@@ -99,21 +107,57 @@ def calculateSellPrices(items):
     # projed vsechny caje
     for ik in items.keys():
         # projed vsechny objednavky caje
+        oidx = 0
         for o in items[ik]["orders"]:
             # projed vsechny balicky caje v kazde objednavce
-            total = { "sellPrice": 0.0, "packingPrice": 0.0, "extraFee": 0.0, "totalPrice" : 0.0 }
+            total = { "sellPrice": 0.0, "packingPrice": 0.0, "unitPrice": 0.0, "extraPrice": 0.0, "totalPrice" : 0.0 }
             for p in o["packages"]:
                 # pricti kazdou polozku do total
                 total["sellPrice"] = total["sellPrice"] + p["sell"]["sellPrice"]
                 total["packingPrice"] = total["packingPrice"] + p["sell"]["packingPrice"] #balne-bez slevy
+                total["unitPrice"] = p["sell"]["unitPrice"] #toto se nescita, toto je idenpotentni
 
             # pridej extra 10 Kc pro kazdou polozku objednavky mimo vzorku
             if o["unit"] != "vzorek" and o["quantity"] > 0:
-                total["extraFee"] = 10.0
+                # rozpocitat 10 kc mezi vsechny caje jednoho uzivatele
+                # spocitej pocet objednavek stejneho caje stejneho kupujiciho
+                n = 0
+                for i in items[ik]["orders"]:
+                    if i["unit"] != "vzorek" and i["quantity"] > 0 \
+                            and i["item"] == o["item"] \
+                            and i["name"] == o["name"]:
+                        n = n + 1
+                # rozpocitej desetikorunu mezi vsechny polozky
+                total["extraPrice"] = 10.0 / n
+                """ 
+                # udelej slevu kupujicim - nepocitat 10 kc za kazdou polozku ale za kazdy caj, takze vice baliku stejneho caje bude jen za 10 kc
+                # zkontroluj jestli aktualni polozka objednavky (o) ma kod ktery nebyl v predchozich polozkach + stejny kupujici
+                i = 0
+                while i < oidx:
+                    if items[ik]["orders"][i]["item"] == o["item"] \
+                            and items[ik]["orders"][i]["name"] == o["name"]:
+                        # stejny caj stejneho kupujiciho uz byl v nektere drivejsi polozce objednavky, zastav hledani
+                        break
+                    i = i + 1
+                # pokud nebyl nalezen stejny caj stejneho kupujiciho v drivejsi polozce, dej 10 Kc extra fee
+                if i >= oidx:
+                    total["extraPrice"] = 10.0
+                """
+            else:
+                # objednavka je vzorek nebo nulovy objem
+                # nastav pro info do unitPrice cenikovou cenu, aby bylo videt jak drahy je to caj
+                # VO cena bude spravne, ale pokud pujde o MO, tak nebude aplikovana 20% sleva!!!
+                if o["priceList"]["unit"] == "g":
+                    total["unitPrice"] = o["priceList"]["price"] / 10.0 #cena za 100g
+                else:
+                    total["unitPrice"] = o["priceList"]["price"] #cena za 1 ks
 
             # sum
-            total["totalPrice"] = total["sellPrice"] + total["packingPrice"] + total["extraFee"]
+            total["totalPrice"] = total["sellPrice"] + total["packingPrice"] + total["extraPrice"]
             o["sellTotal"] = total
+
+            # zvedni index objednavky
+            oidx = oidx + 1
 
     return items
 
@@ -124,7 +168,6 @@ import orders
 import matchorders
 import packages
 import buyprice
-import itemkey
 
 
 # test
@@ -142,13 +185,13 @@ if __name__ == "__main__":
     print "\n============================== zpracovani objednavek ===================================="
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)
 
-    print "\n============================== estimate baleni  ===================================="
+    print "\n============================== estimate baleni ===================================="
     packages.estimatePackages(items)
 
-    print "\n============================== vypocteni kupni ceny  ===================================="
+    print "\n============================== vypocteni kupni ceny ===================================="
     buyprice.calculateBuyPrices(items)
 
-    print "\n============================== vypocteni prodejni ceny  ===================================="
+    print "\n============================== vypocteni prodejni ceny ===================================="
     calculateSellPrices(items)
 
     #print items
@@ -166,13 +209,12 @@ if __name__ == "__main__":
         #print str(items[ik])
 
         # napis pro VO level
-        if items[ik]["wholesale"]:
-            if buyprice.getPackingPrice(ik, items[ik]["quantity"], priceListVO) > 0:
-                vomo = "VELKOOBCHOD s BALNYM"
-            else:
-                vomo = "VELKOOBCHOD"
-        else:
+        if items[ik]["wsLevel"] == 0:
             vomo = "maloobchod"
+        elif items[ik]["wsLevel"] == 1:
+            vomo = "VELKOOBCHOD s BALNYM"
+        elif items[ik]["wsLevel"] == 2:
+            vomo = "VELKOOBCHOD"
 
         print ( "== %s - %s (%s, VOprice=%d, quantity=%d%s) ==" \
                 % (ik, items[ik]["priceList"]["description"], \
@@ -183,39 +225,39 @@ if __name__ == "__main__":
 
             #print "   %s" % (str(o))
 
-            # napis pro VO level
-            if buyprice.isWholesale(ik, o["quantity"], priceListVO):
-                if buyprice.getPackingPrice(ik, o["quantity"], priceListVO) > 0:
-                    vo = " - (VO mnozstvi s BALNYM)"
-                else:
-                    vo = " - (VO mnozstvi)"
-            else:
-                vo = ""
-
             # pocitani statistik
             if items[ik]["wholesale"]:
                 s = stats["vo"]
             else:
                 s = stats["mo"]
+
             if o["unit"] == "g":
                 s["weight"] = s["weight"] + o["quantity"]
             elif o["unit"] == "ks" and "unitWeight" in priceListVO[ik]:
                 s["weight"] = s["weight"] + o["quantity"] * priceListVO[ik]["unitWeight"]
 
 
+            # napis pro VO level
+            if o["wsLevel"] == 0:
+                vo = ""
+            elif o["wsLevel"] == 1:
+                vo = " - (VO mnozstvi s BALNYM)"
+            elif o["wsLevel"] == 2:
+                vo = " - (VO mnozstvi)"
+
             if o["unit"] == "vzorek":
                 # vzorek
                 print "   %s - %s" % (o["unit"], o["name"])
                 for p in o["packages"]:
-                    print "      [%s] - balne:%.2f - cenik:%.2f - nakup:%.2f - prodej:%.2f" \
-                            % (p["quantity"], p["sell"]["packingPrice"], p["buy"]["listPrice"], \
+                    print "      [%s] - balne:%.2f - cenik:%.2f - unit:%.2f - nakup:%.2f - prodej:%.2f" \
+                            % (p["quantity"], p["sell"]["packingPrice"], p["buy"]["listPrice"], p["sell"]["unitPrice"], \
                             p["buy"]["buyPrice"], p["sell"]["sellPrice"])
             else:
                 # normalni polozka
                 #print o
                 print ("   %d%s - %s - totalPrice:%.2f, prodej:%d, balne:%d, extra:%d %s" % (o["quantity"], o["unit"], o["name"], \
                         o["sellTotal"]["totalPrice"], o["sellTotal"]["sellPrice"], o["sellTotal"]["packingPrice"], \
-                        o["sellTotal"]["extraFee"], vo) ).encode("utf-8")
+                        o["sellTotal"]["extraPrice"], vo) ).encode("utf-8")
 
                 # vypis package
                 for p in o["packages"]:
