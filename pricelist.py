@@ -190,8 +190,8 @@ def readPriceList(fileName):
 # test
 if __name__ == "__main__":
 
+    priceList = readPriceList("mo-cenik.txt")
     priceList = readPriceList("vo-cenik.txt")
-    #priceList = readPriceList("mo-cenik.txt")
 
     print "=========================================="
 

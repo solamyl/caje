@@ -36,7 +36,7 @@ hr { margin-top: 2em; /*border-bottom-width: 0px;*/ border-style: solid; border-
 <p>
 Celková cena: <b>{{"%.2f"|format(total.totalPriceRounded)}} Kč</b>
 (zaokroulení {{"%.2f"|format(total.totalPriceRounded - total.totalPrice)}} Kč)<br />
-Platbu prosím provést ideálně bezhotovostně – převodem na č.ú.: xxxxxxxxxx / xxxx
+Prosím převést na č.ú.: <b>xxxxxxxxxx / xxxx</b>
 </p>
 <p>
 Celková váha čajů: {{total.weight / 1000.0}} kg
@@ -122,7 +122,7 @@ V kolonce balného je také započítaná cena 10 Kč za položku objednávky pr
 <td class=tdLegenda>
 &nbsp;<br />
 {# <img src="qr500.png" width="250" /> #}
-<img src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=0558&amp;vs=20161116&amp;message=caje%20{{name}}&amp;size=205" />
+<img src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=0558&amp;vs=20171102&amp;message={{name}}&amp;size=150" />
 </td>
 
 </tr>

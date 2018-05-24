@@ -17,6 +17,7 @@ def calculateSellPrices(items):
         # projed vsechny objednavky caje
         for o in items[ik]["orders"]:
             # projed vsechny balicky caje v kazde objednavce
+            #print "\n--", o
             for p in o["packages"]:
                 #print p
 
@@ -247,7 +248,7 @@ if __name__ == "__main__":
 
             if o["unit"] == "vzorek":
                 # vzorek
-                print "   %s - %s" % (o["unit"], o["name"])
+                print ( "   %s - %s" % (o["unit"], o["name"]) ).encode("utf-8")
                 for p in o["packages"]:
                     print "      [%s] - balne:%.2f - cenik:%.2f - unit:%.2f - nakup:%.2f - prodej:%.2f" \
                             % (p["quantity"], p["sell"]["packingPrice"], p["buy"]["listPrice"], p["sell"]["unitPrice"], \
@@ -269,7 +270,7 @@ if __name__ == "__main__":
                     s["listPrice"] = s["listPrice"] + p["buy"]["listPrice"]
                     s["buyPrice"] = s["buyPrice"] + p["buy"]["buyPrice"]
 
-            # preskoc "balne" polozky
+            # preskoc "balne" polozky - jsou jiz rozpocitane u prodejnich cen
             if ik not in ("999-443", "999-498"):
                 # secti pocet objednavek
                 s["orderCount"] = s["orderCount"] + 1
@@ -280,12 +281,13 @@ if __name__ == "__main__":
     print "\n====================================================================="
     for i in ("vo", "mo"):
         print "%s: Celkova vaha caju: %s kg" % (i.upper(), str(stats[i]["weight"] / 1000.0))
-        print "%s: Pocet polozek objednavky: %d" % (i.upper(), stats[i]["orderCount"])
+        print "%s: Pocet aktivnich radku v objednavkach: %d" % (i.upper(), stats[i]["orderCount"])
         print "%s: Pocet kusu zbozi: %d" % (i.upper(), stats[i]["packageCount"])
         print "%s: Celkova kupni cena podle ceniku: %.2f Kc" % (i.upper(), stats[i]["listPrice"])
         print "%s: Celkova kupni cena po sleve: %.2f Kc" % (i.upper(), stats[i]["buyPrice"])
         print "%s: Celkova prodejni cena: %.2f Kc" % (i.upper(), stats[i]["totalPrice"])
         print "-----"
+    print (stats["vo"]["totalPrice"] - stats["vo"]["buyPrice"]) + (stats["mo"]["totalPrice"] - stats["mo"]["buyPrice"])
     print ""
 
 # end.

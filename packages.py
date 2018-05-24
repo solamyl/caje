@@ -10,10 +10,12 @@ smallPackageMaxContent = {
     "213": 200, # dung ti
     "243-611": 50, # mao feng black tea
     "264": 200, # dragon bean
-    "270": 50, # pai mu tany
-    "272": 50,
+    "270": 50, # pai mu tan
+    "271": 50, # silver needle
+    "272": 50, # pai mu tany
     "273": 50,
     "274": 50,
+    "275": 50, # da hong pao
     "281": 50,
     "282": 50, # bai cha
     "286": 200, # qing shuan king tie guanyin
@@ -23,18 +25,19 @@ smallPackageMaxContent = {
     "301": 150, # lung ching
     "302": 150,
     "303": 150,
-    "304": 150, #lung ching shi feng
+    "304": 150, # lung ching shi feng
     "309": 150,
     "312": 200, # mini tuo cha
     "312-118": 200,
     "321": 200, # bancha
     "323": 250, # genmaicha
-    "325": 250, # sencha
-    "326": 300,
+    "325": 250, # sencha kkh5
+    "326": 300, # sencha
+    "327": 200, # sencha hco
     "329": 250, # gyokuro
     "330": 250, # kukicha
     "334": 250,
-    "335": 200, # sencha
+    "335": 200, # sencha kagoshima
     "336": 250, # genmaicha
     "354": 50, # white monkey
     "363": 200, # green snail
@@ -44,18 +47,30 @@ smallPackageMaxContent = {
     "380": 200, # king of puerh
     "383": 50, # huang shan mao feng
     "385": 200, # green mist
+    "396": 50, # bai cha
+    "398": 50, # snow buds
     "600": 200, # sun da capo
     "614": 250, # granny's garden
     "703": 200, # rooibos
     "709-734": 300, # yogi
     "707-342": 200, # le touareg
     "711": 200, # mate carnival
+    "754": 50, # shui hsien
+    "768": 50, # chiye dan cong
+    "769": 50, # xi yang dan cong
 }
 
 # kolik caje se vejde maximalne do velkeho pytliku
 largePackageMaxContent = {
     "default": 1000, # default mnozstvi standardni hustota caje
     "270": 500, # pai mu tan
+    "323": 1500, # genmaicha
+    "325": 1500, # sencha kkh5
+    "326": 1500, # sencha ?
+    "329": 1500, # gyokuro
+    "330": 1500, # kukicha
+    "334": 1500,
+    "335": 1500, # sencha kagoshima
     "705": 500, # lemon grass
     "706": 500, # nana
 }
@@ -303,7 +318,7 @@ if __name__ == "__main__":
     print ""
     print "================================================================="
     print "Celkova vaha caju: %s kg" % str(weight / 1000.0)
-    print "Pocet polozek objednavky: %d" % (orderCount)
+    print "Pocet aktivnich radku v odjednavkach: %d" % (orderCount)
     print "Pocet kusu zbozi: %d" % (packageCount)
     print ""
  

@@ -171,18 +171,13 @@ if __name__ == "__main__":
             elif o["unit"] == "ks" and "unitWeight" in priceListVO[ik]:
                 weight = weight + o["quantity"] * priceListVO[ik]["unitWeight"]
 
-    print ""
-    print "--------------------------------------------------"
-    print "Celkova vaha caju: %s kg" % str(weight / 1000.0)
-    print "Pocet polozek objednavky: %d" % (orderCount)
-    print ""
 
  
     print "\n============================== statistiky ===================================="
     # roztrid vo/mo
     voItems = []
     moItems = []
-    for ik in items.keys():
+    for ik in itemkeys:
         if items[ik]["quantity"] > 0:
             if items[ik]["wholesale"]:
                 voItems.append(items[ik])
@@ -197,30 +192,61 @@ if __name__ == "__main__":
     
     # serad podle objemu
     def sortFnVO(rec):
-        return rec["quantity"]
+        q = rec["quantity"]
+        pl = rec["priceList"]
+        if "unitWeight" in pl:
+            q = q * pl["unitWeight"]
+        return q
     voItems.sort(key = sortFnVO, reverse = True)
 
     def sortFnMO(rec):
-        return rec["missingQuantityForVO"]
+        q = rec["missingQuantityForVO"]
+        pl = rec["priceList"]
+        if "unitWeight" in pl:
+            q = q * pl["unitWeight"]
+        elif pl["unit"] in ("ks", ):
+            q = q + 100000  # something very big
+        return q
     moItems.sort(key = sortFnMO, reverse = False)
 
     print ""
     print "VELKOOBCHOD:"
     for i in voItems:
         itm = i["priceList"]["item"]
-        print ("%s: mnozstvi=%d%s, VOcena=%d Kc - %s" % (itm, i["quantity"], i["priceList"]["unit"], i["priceList"]["price"], i["priceList"]["description"])).encode("utf-8")
+        if "unitWeight" in i["priceList"]:
+            print ("%s: mnozstvi=%d%s (%dg), VOcena=%d Kc - %s" % (itm, i["quantity"], i["priceList"]["unit"],
+                    i["quantity"] * i["priceList"]["unitWeight"],
+                    i["priceList"]["price"], i["priceList"]["description"])).encode("utf-8")
+        else:
+            print ("%s: mnozstvi=%d%s, VOcena=%d Kc - %s" % (itm, i["quantity"], i["priceList"]["unit"],
+                    i["priceList"]["price"], i["priceList"]["description"])).encode("utf-8")
 
     print ""
     print "MALOOBCHOD:"
     for i in moItems:
         #print i
         itm = i["priceList"]["item"]
-        print ("%s: mnozstvi=%d%s, chybi na VO=%d%s, VOcena=%d Kc, MOcena=%d Kc - %s" \
-                % (itm, i["quantity"], i["priceList"]["unit"], \
-                i["missingQuantityForVO"], i["priceList"]["unit"], \
-                priceListVO[itemkey.makeItemKey(itm)]["price"], i["priceList"]["price"], \
-                i["priceList"]["description"])).encode("utf-8")
+        if "unitWeight" in i["priceList"]:
+            print ("%s: mnozstvi=%d%s (%dg), chybi na VO=%d%s (%dg), VOcena=%d Kc, MOcena=%d Kc - %s" \
+                    % (itm, i["quantity"], i["priceList"]["unit"],
+                    i["quantity"] * i["priceList"]["unitWeight"],
+                    i["missingQuantityForVO"], i["priceList"]["unit"],
+                    i["missingQuantityForVO"] * i["priceList"]["unitWeight"],
+                    priceListVO[itemkey.makeItemKey(itm)]["price"], i["priceList"]["price"],
+                    i["priceList"]["description"])).encode("utf-8")
+        else:
+            print ("%s: mnozstvi=%d%s, chybi na VO=%d%s, VOcena=%d Kc, MOcena=%d Kc - %s" \
+                    % (itm, i["quantity"], i["priceList"]["unit"],
+                    i["missingQuantityForVO"], i["priceList"]["unit"],
+                    priceListVO[itemkey.makeItemKey(itm)]["price"], i["priceList"]["price"],
+                    i["priceList"]["description"])).encode("utf-8")
 
+
+    print "\n====================================================================="
+    print "Celkova vaha caju: %s kg" % str(weight / 1000.0)
+    print "Pocet aktivnich radku v objednavkach: %d" % (orderCount)
+    print "Pocet druhu zbozi: %d" % (len(itemkeys))
+    print ""
 
 # end.
 
