@@ -75,8 +75,6 @@ largePackageMaxContent = {
     "706": 500, # nana
 }
 
-# jake musi byt minimal mnozstvi aby se dalo dat do velkeho pytliku
-largePackageMinContent = 200 #pro default hustotu caje
 
 
 #
@@ -97,152 +95,46 @@ def estimatePackages(items):
         else:
             smallPackMax = smallPackageMaxContent["default"]
 
-        # (pro VO) min objem velkeho pytliku
-        largePackMin = largePackageMinContent
-        # pokud objem maleho je vetsi nez hranice pro velky pytlik - tak posun hranici
-        if smallPackMax >= largePackMin:
-            # posun hranici velkeho pytliku aby zacinalo az za malym pytlikem
-            largePackMin = smallPackMax + 1 #1g rozdil, neni hezke
-        else:
-            # pokud by byly 3 pytliky tak dat uz velky
-            if 2 * smallPackMax < largePackMin:
-                largePackMin = 2 * smallPackMax + 1
-
-            """
-            # pro ridke caje uprav primerene min hranici velkeho pytliku
-            density = float(smallPackMax) / smallPackageMaxContent["default"]
-            if density < 1:
-                # v obchode to delaji pocitove - neni to 100% podle hustoty, ale spis tak 75% vliv hustoty
-                # uvidime jak to vyjde, kdyztak je potreba hybat prostrednim cislem 0.75
-                largePackMin = largePackMin * (((density - 1.0) * 0.75) + 1.0)
-            """
-
         # (pro VO) max objem velkeho pytliku
-        #density = float(smallPackMax) / smallPackageMaxContent["default"]
-        #largePackMax = density * largePackageMaxContent
-        # preforcuj pripadne vypoctenou hodnotu
         if ik in largePackageMaxContent:
             largePackMax = largePackageMaxContent[ik]
         else:
             largePackMax = largePackageMaxContent["default"]
 
-        # (pro MO) pouzij pouze default velikost a polovicni velikost pytliku
-        smallPackDefault = smallPackageMaxContent["default"]
-        smallPackHalf = smallPackDefault / 2
-        if smallPackDefault > smallPackMax:
-            smallPackDefault = smallPackMax
-
         # bude se caj prodavat za velkoobchodni nebo maloobchodni cenu?
-        if items[ik]["wholesale"]:
-            # === VELKOOBCHOD - urci baliky a balne
+        # nove v baleni mezi VO a MO uz neni rozdil!!
 
-            # projed vsechny objednavky jednoho caje
-            for o in items[ik]["orders"]:
-                # zaloz struktury
-                o["packages"] = []
+        # projed vsechny objednavky jednoho caje
+        for o in items[ik]["orders"]:
+            # zaloz struktury
+            o["packages"] = []
             
-                if o["unit"] == "g":
-                    ### VO: caje prodavane na vahu
-                    if o["quantity"] >= largePackMin:
-                        # uz je dostatecne mnozstvi, dej velky pytlik
-                        q = o["quantity"]
-                        while q > 0:
-                            if q >= largePackMax:
-                                pack = {"quantity": largePackMax, "size": "large", "maxLoad": True }
-                                o["packages"].append(pack)
-                                q = q - largePackMax
-                            else:
-                                pack = {"quantity": q, "size": "large", "maxLoad": False }
-                                o["packages"].append(pack)
-                                q = 0
-
+            if o["unit"] == "g":
+                ### VO: caje prodavane na vahu
+                q = o["quantity"]
+                while q > 0:
+                    if q >= largePackMax:
+                        pack = {"quantity": largePackMax, "size": "large", "maxLoad": True }
+                        o["packages"].append(pack)
+                        q = q - largePackMax
                     else:
-                        # nasekat do malych pytliku
-                        q = o["quantity"]
-
-                        # preference 100+100 pred 150+50
-                        smallPackMax2 = smallPackMax
-                        # resit pouze pokud se nevejde cele mnozstvi rovnou do pytliku
-                        if smallPackMax2 < q:
-                            pomer = float(q) / smallPackMax
-                            if pomer - int(pomer) > 0.0001:
-                                # neni dobre delitelne - zkus delitelnost 100g
-                                pomer = float(q) / smallPackageMaxContent["default"]
-                                if pomer - int(pomer) < 0.0001:
-                                    # lepsi pouzit default velikost nez max moznou
-                                    smallPackMax2 = smallPackageMaxContent["default"]
-                            
-                        while q > 0:
-                            if q >= smallPackMax2:
-                                # pridej plny maly pytlik
-                                pack = {"quantity": smallPackMax2, "size": "small", "maxLoad": False }
-                                o["packages"].append(pack)
-                                q = q - smallPackMax2
-                            else:
-                                # pridej zbytek
-                                pack = {"quantity": q, "size": "small", "maxLoad": False }
-                                o["packages"].append(pack)
-                                q = 0
-
-                elif o["unit"] == "vzorek":
-                    ### VO: vzorek
-                    pack = {"quantity": "vzorek", "size": ""}
-                    o["packages"].append(pack)
-
-                else:
-                    ### VO: caje prodavane na kusy
-                    q = o["quantity"]
-                    while q > 0:
-                        # pridej 1 ks
-                        pack = {"quantity": 1, "size": ""}
+                        pack = {"quantity": q, "size": "small", "maxLoad": False }
                         o["packages"].append(pack)
-                        q = q - 1
+                        q = 0
 
-        else:
-            # === MALOOBCHOD - poskladej mnozstvi z 100g, 50g a 10g pytliku nebo jednotlivych ks, balne se nepocita
-            for o in items[ik]["orders"]:
-                # zaloz struktury
-                o["packages"] = []
+            elif o["unit"] == "vzorek":
+                ### VO: vzorek
+                pack = {"quantity": "vzorek", "size": ""}
+                o["packages"].append(pack)
 
-                if o["unit"] == "g":
-                    ### MO: caje prodavane na vahu
-                    q = o["quantity"]
-                    while q > 0:
-                        if q >= smallPackDefault:
-                            # pridej 100g pytlik (nebo mensi pokud nejsou vetsi)
-                            pack = {"quantity": smallPackDefault, "size": "small", "maxLoad": False }
-                            o["packages"].append(pack)
-                            q = q - smallPackDefault
-                        elif q >= smallPackHalf:
-                            # pridej 50g pytlik
-                            pack = {"quantity": smallPackHalf, "size": "small", "maxLoad": False }
-                            o["packages"].append(pack)
-                            q = q - smallPackHalf
-                        #elif q >= 10:
-                        #    # nouzovka - pridej 10g pytlik
-                        #    print "WARN: pouzivam 10g pytlik ???\nWARN:    %s" % (o) 
-                        #    pack = {"quantity": smallPackHalf, "size": "small", "maxLoad": False }
-                        #    o["packages"].append(pack)
-                        #    q = q - 10
-                        else:
-                            # neco zbylo / nebylo delitelne 50g ??
-                            print "ERR: mnozstvi caje nebylo delitelne %dg:\nERR:    %s" \
-                                    % (smallPackHalf, o)
-                            q = 0
- 
-                elif o["unit"] == "vzorek":
-                    ### MO: vzorek caje
-                    pack = {"quantity": "vzorek", "size": ""}
+            else:
+                ### VO: caje prodavane na kusy
+                q = o["quantity"]
+                while q > 0:
+                    # pridej 1 ks
+                    pack = {"quantity": 1, "size": ""}
                     o["packages"].append(pack)
-
-                else:
-                    ### MO: caje prodavane na kusy
-                    q = o["quantity"]
-                    while q > 0:
-                        # pridej 1 ks
-                        pack = {"quantity": 1, "size": ""}
-                        o["packages"].append(pack)
-                        q = q - 1
+                    q = q - 1
 
     return items
 

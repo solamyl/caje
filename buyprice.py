@@ -8,11 +8,13 @@
 # cenu pytliku, ktera se plati u kazdeho dalsiho baleni stejneho caje
 
 # balne Kc
-fullPackingPrice = 48.0
+#fullPackingPrice = 48.0
+fullPackingPrice = 15.0 #dnes nakupujeme levne bez plneho balneho
 
 # cena pytliku
 smallBagPrice = 15.0
-largeBagPrice = fullPackingPrice / 2
+#largeBagPrice = fullPackingPrice / 2
+largeBagPrice = 15.0 #zlevnene od listopad 2018
 
 
 import itemkey
@@ -40,8 +42,12 @@ def getWholesaleLevel(quantity, priceListVOEntry):
 
     vo = 0 #false by default
 
+    # pokud je VO cena nula a MO je nenula => je to pouze MO prodej (porcovane puehry)
+    if priceListVOEntry["price"] == 0.0:
+        pass #pouze maloobchod
+
     # prodej na kusy
-    if priceListVOEntry["unit"] in ("ks", "bal"):
+    elif priceListVOEntry["unit"] in ("ks", "bal"):
         if quantity >= 3:
             vo = 2
 
@@ -236,11 +242,16 @@ def calculateBuyPrices(items):
 
     # balne pridej jako tri extra polozky
     # 999 00443 - plne balne < 1kg - 48 kc
+    # 999 00443 - polovicni balne - 24 kc
     # 999 000498 - balne - sacek s polepkou - 15 kc
     print "packingCount:", packingCount
 
     q1 = packingCount.get(fullPackingPrice, 0)
-    q2 = packingCount.get(largeBagPrice, 0) * largeBagPrice / fullPackingPrice #prepocti na cela balna
+    q2 = packingCount.get(fullPackingPrice / 2.0, 0) / 2.0 #prepocti na cela balna
+    if q1 > 0 and fullPackingPrice == smallBagPrice:
+        q1 = 0
+    if q2 > 0 and fullPackingPrice / 2.0 == smallBagPrice:
+        q2 = 0
     if q1 > 0 or q2 > 0:
         ik = itemkey.makeItemKey("999 00443")
         pl = pricelist.packingPriceList[ik]

@@ -160,6 +160,18 @@ def renderOutput(buyers, template):
                     t = t + "%dx%.2f" % (packing[i], i)
             o["nicePackingPrice"] = t
 
+            # sort key
+            #print str(o)
+            sk = ""
+            if "wholesale" in o and o["wholesale"] and o["unit"] != "vzorek" and o["quantity"] > 0:
+                sk = "1_" + o["item"] + str(999999 - o["quantity"])
+            elif "wholesale" in o and not o["wholesale"] and o["unit"] != "vzorek" and o["quantity"] > 0:
+                sk = "2_" + o["item"] + str(999999 - o["quantity"])
+            elif o["unit"] == "vzorek":
+                sk = "3_" + o["item"]
+            else:
+                sk = "4_" + o["item"]
+            o["sortKey"] = sk
 
         # vyrendruj jednoho cloveka
         output = output + templ.render(b)
@@ -217,6 +229,11 @@ if __name__ == "__main__":
     fd.write(output.encode("utf-8"))
     fd.close()
 
+    # vygeneruj texty pro MO nalepky
+    output = renderOutput(buyers, "mo-labels-template.txt")
+    fd = open("mo-labels-output.txt", "w")
+    fd.write(output.encode("utf-8"))
+    fd.close()
 
 
     stats = {}
@@ -270,11 +287,13 @@ if __name__ == "__main__":
 
 
     print "\n====================================================================="
+    weight = 0
     listPrice = 0.0
     buyPrice = 0.0
     totalPrice = 0.0
     for i in ("vo", "mo"):
         print "%s: Celkova vaha caju: %s kg" % (i.upper(), str(stats[i]["weight"] / 1000.0))
+        weight = weight + stats[i]["weight"]
         print "%s: Pocet aktivnich radku v objednavkach: %d" % (i.upper(), stats[i]["orderCount"])
         print "%s: Pocet kusu zbozi: %d" % (i.upper(), stats[i]["packageCount"])
         # (v kupnich cenach chybi zapocitane balne - lze spocitat jen v sellprice.py)
@@ -291,6 +310,7 @@ if __name__ == "__main__":
         totalPrice = totalPrice + stats[i]["totalPrice"]
         print "-----"
     print "Pocet nakupujicich: %s" % (len(buyerkeys), )
+    print "Celkova vaha caju: %s kg" % (str(weight / 1000.0), )
     print "Celkova hodnota v cenikovych cenach: %.2f Kc" % (listPrice, )
     print "Sleva z cenikovych cen: %.2f Kc (%.1f%%)" % (listPrice - buyPrice, 100.0 * (listPrice - buyPrice) / listPrice, )
     print "Celkova kupni cena po sleve: %.2f Kc" % (buyPrice, )

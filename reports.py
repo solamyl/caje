@@ -107,12 +107,28 @@ if __name__ == "__main__":
 
 
 
+    print "\n================= DISTRIBUCNI UZLY ================="
+
+    distribStats = {}
+    for n in buyerkeys:
+        node = n.split("-")[0].strip()
+        distribStats[node] = distribStats.get(node, 0) + buyers[n]["total"]["weight"]
+
+    nodekeys = distribStats.keys()
+    nodekeys.sort()
+    for n in nodekeys:
+        print ( u"%s:  %sg" % (n, str(distribStats[n])) ).encode("utf-8")
+        print
+
+
     print "\n====================================================================="
+    weight = 0
     listPrice = 0.0
     buyPrice = 0.0
     totalPrice = 0.0
     for i in ("vo", "mo"):
         print "%s: Celkova vaha caju: %s kg" % (i.upper(), str(stats[i]["weight"] / 1000.0))
+        weight = weight + stats[i]["weight"]
         print "%s: Pocet aktivnich radku v objednavkach: %d" % (i.upper(), stats[i]["orderCount"])
         print "%s: Pocet kusu zbozi: %d" % (i.upper(), stats[i]["packageCount"])
         # (v kupnich cenach chybi zapocitane balne - lze spocitat jen v sellprice.py)
@@ -129,6 +145,7 @@ if __name__ == "__main__":
         totalPrice = totalPrice + stats[i]["totalPrice"]
         print "-----"
     print "Pocet nakupujicich: %s" % (len(buyerkeys), )
+    print "Celkova vaha caju: %s kg" % (str(weight / 1000.0), )
     print "Celkova hodnota v cenikovych cenach: %.2f Kc" % (listPrice, )
     print "Sleva z cenikovych cen: %.2f Kc (%.1f%%)" % (listPrice - buyPrice, 100.0 * (listPrice - buyPrice) / listPrice, )
     print "Celkova kupni cena po sleve: %.2f Kc" % (buyPrice, )

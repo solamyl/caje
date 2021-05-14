@@ -183,6 +183,7 @@ if __name__ == "__main__":
                 voItems.append(items[ik])
             else:
                 #kolik chybi na VO
+                items[ik]["missingQuantityForVO"] = 99999 #kvuli MO-only polozkam ceniku
                 for x in (3, 300, 500, 1000):
                     if buyprice.isWholesale(ik, x, priceListVO):
                         # x obsahuje mnozstvi na VO
