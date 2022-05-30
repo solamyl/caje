@@ -1,6 +1,5 @@
 {#- vim: set ft=htmldjango: -#}
 {# -*- coding: utf-8 -*- #}
-{# UPRAV VARIABILNI SYMBOL NAKUPU !!! #}{% set bankVS = 20201029 %}
 <html>
 <meta charset="utf-8">
 
@@ -76,7 +75,7 @@ Celková cena: <b>{{"%.2f"|format(total.totalPriceRounded)}} Kč</b>
 </p>
 <p>
 Prosím zaplatit na účet: <b>xxxxxxxxxx / xxxx</b><br />
-Variabilní symbol: <b>{{bankVS}}</b><br />
+Variabilní symbol: <b>{{varSymbol}}</b><br />
 Kód pro QR platbu je vpravo &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash;&gt;&gt;<br />
 </p>
 <p>
@@ -85,7 +84,7 @@ Celková váha čajů: {{total.weight / 1000.0}} kg
 </td>
 
 <td class="hiddenCell">
-<img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{bankVS}}&amp;message={{name}}&amp;compress=true&amp;branding=false&amp;size=150" />
+<img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{name}}&amp;compress=true&amp;branding=false&amp;size=150" />
 </td>
 </tr></table>
 

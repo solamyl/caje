@@ -3,6 +3,19 @@
 #
 
 import math
+import binascii
+import datetime
+
+
+#
+# vytvoreni variabilniho symbolu pro kazdeho cloveka
+#
+def varSymbol(name):
+    
+    today = datetime.date.today()
+    crc = binascii.crc32(name.encode("utf-8")) & 0xffffffff
+    vs = "%02d%02d%06d" % (today.year % 100, today.month, crc % 1000000)
+    return vs
 
 
 #
@@ -18,7 +31,8 @@ def sumOrders(orders):
     for n in orders.keys():
 
         res = { "name": n,
-                "orders": orders[n], }
+                "orders": orders[n],
+                "varSymbol": varSymbol(n), }
 
         for x in ("vo", "mo", "total"):
            res[x] = { "weight": 0, #v gramech
