@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 #
 
+import itemkey
+
 
 #
 # odstrani uzovky na zacatku a konci stringu - obcas je pridava excel
@@ -32,6 +34,7 @@ def readOrders(fileName):
 
         ln = ln + 1
         line = unicode(line, "windows-1250")
+        #line = unicode(line, "utf-8")
 
         # #       kdo     co      popis   pozn.   kolik
         # 231     patrik.modesto  211     211 - Formosa Special MI XIANG Wild Black Tea - 120g    4 ks
@@ -98,7 +101,7 @@ def readOrders(fileName):
             comment = stripQuotes(t[columnIndex["comment"]])
         else:
             comment = ""
-
+	#print "itemTxt>>", itemTxt
 
         # preparsuj cislo produktu
         t = itemTxt.split(" ")
@@ -109,9 +112,11 @@ def readOrders(fileName):
             print "ERR: kod caje neni cislo (%s, line %d): >>>%s<<<" % (fileName, ln, itemTxt)
             continue #preskoc
         if len(t) > 1:
-            item = item + " "
-            for i in t[1:]:
-                item = item + i
+            #item = item + " "
+            #for i in t[1:]:
+            #    item = item + i
+            item = itemkey.makeItemKey(itemTxt) #proč jsem nepoužil dřív?
+	#print "itemKey>>", item
 
         # preparsuj pozadovane mnozstvi
         quantity = 0

@@ -151,6 +151,7 @@ if __name__ == "__main__":
     print "\n============================== nacitani ceniku ===================================="
     priceListVO = pricelist.readPriceList("vo-cenik.txt")
     priceListMO = pricelist.readPriceList("mo-cenik.txt")
+    pricelist.fillMissingItems(priceListVO, priceListMO)
 
     print "\n============================== nacitani objednavek ===================================="
     orders = orders.readOrders("objednavka.txt")

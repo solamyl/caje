@@ -34,8 +34,13 @@ packingPriceList= {
 #
 def parseLineTxt(fileName, ln, line):
 
+    # shlukni sekvence white chars na jednu mezeru, trim zleva zprava
+    t = line.replace("\t", " ").replace("\r", " ")
+    t = t.replace("  ", " ")
+    t = t.strip()
+
     # splitni radku po mezerach
-    t = line.strip().split(" ")
+    t = t.split(" ")
     idx = 0
     
     # vyparsuj: kod vyrobku, popis, prodejni jednotka, cena
@@ -138,11 +143,12 @@ def readPriceList(fileName):
     ln = 0
     for line in text.splitlines():
 
+        #print ">>>", line
         ln = ln + 1
-        line = unicode(line, "windows-1250")
+        #line = unicode(line, "windows-1250")
+        line = unicode(line, "utf-8")
         if len(line) > 0 and line[0] == "#":
             continue #komentar - umele dodana syntax
-        #print ">>>", line
 
         # format 1 - pdf cenik zkonvertovany do txt (kc na konci)
         #   707 000342 Le Touareg (1 kg) kg 527.00 Kè
@@ -192,7 +198,9 @@ def readPriceList(fileName):
 
         # pro zbozi na kusy a kod mensi < 800 zkus zjistit jednotkovou vahu kusu
         unitWeight = None
-        if pl["unit"] == "ks" and pl["item"][0] in ("1", "2", "3", "4", "5", "6", "7"):
+        if pl["unit"] == "ks" and \
+                (pl["item"][0] in ("1", "2", "3", "4", "5", "6", "7") or \
+                pl["item"][:4] in ("9999")):
             # najdi " XXXg "
             t = (pl["description"] + " ").split(" ")
             t.reverse() #hledej odzadu
@@ -205,6 +213,21 @@ def readPriceList(fileName):
                     except:
                         # neni - tak nic
                         pass
+            # pokud nenalezeno zkus " XXX g "
+            if not unitWeight:
+                t = (pl["description"]).split(" ")
+                t.reverse() #hledej odzadu
+                while len(t) > 1:
+                    if t[0] == "g":
+                        try:
+                            # over ze nasleduje int cislo
+                            unitWeight = int(t[1])
+                            break # nalezeno
+                        except:
+                            # tak nic, hledej dal
+                            pass
+                    t = t[1:]
+
 
         if unitWeight != None:
             pl["unitWeight"] = unitWeight
@@ -269,17 +292,33 @@ def readPriceList(fileName):
     return priceList
 
 
+#
+# dopln chybejici ceny (na nula) podle jineho ceniku
+# "teas by amana 9999-*" jsou pouze v MO ceniku
+#
+def fillMissingItems(primaryPriceList, secondaryPriceList):
+
+    # projdi sekundarni cenik a pokud nenajdes zaznam v primarnim ceniku tak dopln s nulovou cenu
+    for ik in secondaryPriceList:
+        if ik not in primaryPriceList:
+            print "INFO: '%s' pouze v sekundarnim ceniku" % ik
+            primaryPriceList[ik] = dict(secondaryPriceList[ik]) #independent copy
+            primaryPriceList[ik]["price"] = 0.0
+            primaryPriceList[ik]["line"] = -1
+
+
 
 # test
 if __name__ == "__main__":
 
-    priceList = readPriceList("mo-cenik.txt")
+    priceListMO = readPriceList("mo-cenik.txt")
     priceList = readPriceList("vo-cenik.txt")
+    fillMissingItems(priceList, priceListMO)
 
     print "=========================================="
 
     for ik in priceList:
-        print priceList[ik]
+        print "%s: %s" % (ik, str(priceList[ik]))
         #print "%s: %s" % (ik, str(priceList[ik]))
         #print ("%s  price=%.2f  unit=%s  %s" \
         #        % (ik, priceList[ik]["price"], priceList[ik]["unit"], \

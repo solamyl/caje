@@ -84,8 +84,12 @@ def sumOrders(orders):
 
         # zaokrouhleni
         for x in ("vo", "mo", "total"):
+            # klasicke zaokrouhleni na cele koruny
             #res[x]["totalPriceRounded"] = round(res[x]["totalPrice"], 0)
+            # na cele koruny dolu
             res[x]["totalPriceRounded"] = math.floor(res[x]["totalPrice"])
+            # na cele desetikoruny dolu
+            #res[x]["totalPriceRounded"] = math.floor(res[x]["totalPrice"] / 10.0) * 10
         
         result[n] = res
 
@@ -176,6 +180,7 @@ def renderOutput(buyers, template):
 
             # sort key
             #print str(o)
+            # VO, MO, vzorky - každé podle čísla čaje s vynecháním prázných
             sk = ""
             if "wholesale" in o and o["wholesale"] and o["unit"] != "vzorek" and o["quantity"] > 0:
                 sk = "1_" + o["item"] + str(999999 - o["quantity"])
@@ -185,6 +190,9 @@ def renderOutput(buyers, template):
                 sk = "3_" + o["item"]
             else:
                 sk = "4_" + o["item"]
+            # alternativa - jen podle čísla čaje včetně prázdných
+            sk = o["item"]
+
             o["sortKey"] = sk
 
         # vyrendruj jednoho cloveka
@@ -209,6 +217,7 @@ if __name__ == "__main__":
     priceListVO.update(pricelist.packingPriceList)
 
     priceListMO = pricelist.readPriceList("mo-cenik.txt")
+    pricelist.fillMissingItems(priceListVO, priceListMO)
 
     print "\n============================== nacitani objednavek ===================================="
     orders = orders.readOrders("objednavka.txt")

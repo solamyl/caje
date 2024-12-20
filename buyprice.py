@@ -46,6 +46,10 @@ def getWholesaleLevel(quantity, priceListVOEntry):
     if priceListVOEntry["price"] == 0.0:
         pass #pouze maloobchod
 
+    # caje "teas by amana" (kod 9999-*)  se prodavaji pouze na kusy v MO a maji pouze MO cenu
+    # do VO ceniku pro ne byla doplnena nula
+    
+
     # prodej na kusy
     elif priceListVOEntry["unit"] in ("ks", "bal"):
         if quantity >= 3:
@@ -401,6 +405,7 @@ if __name__ == "__main__":
     priceListVO.update(pricelist.packingPriceList)
 
     priceListMO = pricelist.readPriceList("mo-cenik.txt")
+    pricelist.fillMissingItems(priceListVO, priceListMO)
 
     print "\n============================== nacitani objednavek ===================================="
     orders = orders.readOrders("objednavka.txt")

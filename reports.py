@@ -22,6 +22,7 @@ if __name__ == "__main__":
     priceListVO.update(pricelist.packingPriceList)
 
     priceListMO = pricelist.readPriceList("mo-cenik.txt")
+    pricelist.fillMissingItems(priceListVO, priceListMO)
 
     print "\n============================== nacitani objednavek ===================================="
     orders = orders.readOrders("objednavka.txt")
@@ -84,7 +85,7 @@ if __name__ == "__main__":
 
         b = buyers[n]
 
-        print ( u"%s:  %sg,  %d Kč" % (n, str(b["total"]["weight"]), b["total"]["totalPriceRounded"]) ).encode("utf-8")
+        print ( u"%s (%s):  %sg,  %d Kč" % (n, str(b["varSymbol"])[4:], str(b["total"]["weight"]), b["total"]["totalPriceRounded"]) ).encode("utf-8")
         print
 
         # pricti do celkove statistiky

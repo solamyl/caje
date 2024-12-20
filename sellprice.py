@@ -179,6 +179,7 @@ if __name__ == "__main__":
     priceListVO.update(pricelist.packingPriceList)
 
     priceListMO = pricelist.readPriceList("mo-cenik.txt")
+    pricelist.fillMissingItems(priceListVO, priceListMO)
 
     print "\n============================== nacitani objednavek ===================================="
     orders = orders.readOrders("objednavka.txt")

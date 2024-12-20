@@ -23,16 +23,25 @@ def matchOrders(orders, priceListVO, priceListMO):
        # projed objednavky kupujiciho
        for o in orders[name]:
            #print o["name"], o["item"], o["quantity"], o["unit"]
+           #print str(o)
            ik = itemkey.makeItemKey(o["item"])
 
            # zkontroluj, jestli caj je v ceniku, kdyz ne, tak preskoc
            if not (ik in priceListVO):
-               print "\nERR: item '%s' nenalezen ve VO ceniku:\n" \
-                       "ERR: %s" % (ik, o)
+               if o["quantity"] == 0:
+                   print "\nWARN: item '%s' nenalezen ve VO ceniku, ale ma nulove mnozstvi:\n" \
+                           "WARN: %s" % (ik, o)
+               else:
+                   print "\nERR: item '%s' nenalezen ve VO ceniku:\n" \
+                           "ERR: %s" % (ik, o)
                continue
            elif not (ik in priceListMO):
-               print "\nERR: item '%s' nalezen ve VO ceniku ale nenalezen v MO ceniku:\n" \
-                       "ERR: %s" % (ik, o)
+               if o["quantity"] == 0:
+                   print "\nWARN: item '%s' nenalezen v MO ceniku, ale ve VO je, zaroven nulove mnozstvi:\n" \
+                           "WARN: %s" % (ik, o)
+               else:
+                   print "\nERR: item '%s' nenalezen v MO ceniku, ale ve VO je:\n" \
+                           "ERR: %s" % (ik, o)
                continue
            # otestuj jestli souhlasi jednotky
            elif o["unit"] == "vzorek":
@@ -136,6 +145,7 @@ if __name__ == "__main__":
     print "\n============================== nacitani ceniku ===================================="
     priceListVO = pricelist.readPriceList("vo-cenik.txt")
     priceListMO = pricelist.readPriceList("mo-cenik.txt")
+    pricelist.fillMissingItems(priceListVO, priceListMO)
 
     print "\n============================== nacitani objednavek ===================================="
     orders = orders.readOrders("objednavka.txt")
@@ -208,7 +218,14 @@ if __name__ == "__main__":
         elif pl["unit"] in ("ks", ):
             q = q + 100000  # something very big
         return q
-    moItems.sort(key = sortFnMO, reverse = False)
+    #moItems.sort(key = sortFnMO, reverse = False)
+
+    def sortFnMORelative(rec):
+        q = rec["quantity"]
+        mq = rec["missingQuantityForVO"]
+        return float(mq) / (q + mq)
+    moItems.sort(key = sortFnMORelative, reverse = False)
+
 
     print ""
     print "VELKOOBCHOD:"
@@ -228,17 +245,19 @@ if __name__ == "__main__":
         #print i
         itm = i["priceList"]["item"]
         if "unitWeight" in i["priceList"]:
-            print ("%s: mnozstvi=%d%s (%dg), chybi na VO=%d%s (%dg), VOcena=%d Kc, MOcena=%d Kc - %s" \
+            print ("%s: mnozstvi=%d%s (%dg), chybi na VO=%d%s (%d%%=%dg), VOcena=%d Kc, MOcena=%d Kc - %s" \
                     % (itm, i["quantity"], i["priceList"]["unit"],
                     i["quantity"] * i["priceList"]["unitWeight"],
                     i["missingQuantityForVO"], i["priceList"]["unit"],
+                    100.0 * i["missingQuantityForVO"] / (i["missingQuantityForVO"] + i["quantity"]),
                     i["missingQuantityForVO"] * i["priceList"]["unitWeight"],
                     priceListVO[itemkey.makeItemKey(itm)]["price"], i["priceList"]["price"],
                     i["priceList"]["description"])).encode("utf-8")
         else:
-            print ("%s: mnozstvi=%d%s, chybi na VO=%d%s, VOcena=%d Kc, MOcena=%d Kc - %s" \
+            print ("%s: mnozstvi=%d%s, chybi na VO=%d%s (%d%%), VOcena=%d Kc, MOcena=%d Kc - %s" \
                     % (itm, i["quantity"], i["priceList"]["unit"],
                     i["missingQuantityForVO"], i["priceList"]["unit"],
+                    100.0 * i["missingQuantityForVO"] / (i["missingQuantityForVO"] + i["quantity"]),
                     priceListVO[itemkey.makeItemKey(itm)]["price"], i["priceList"]["price"],
                     i["priceList"]["description"])).encode("utf-8")
 
