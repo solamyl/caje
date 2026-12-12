@@ -74,7 +74,7 @@ Celková cena: <b>{{"%.2f"|format(total.totalPriceRounded)}} Kč</b>
 (zaokrouhlení {{"%.2f"|format(total.totalPriceRounded - total.totalPrice)}} Kč)<br />
 </p>
 <p>
-Prosím zaplatit na účet: <b>xxxxxxxxxx / xxxx</b><br />
+Prosím zaplatit na účet: <b>{{accountNumber}} / {{bankCode}}</b><br />
 Variabilní symbol: <b>{{varSymbol}}</b><br />
 Kód pro QR platbu je vpravo &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash;&gt;&gt;<br />
 </p>
@@ -84,8 +84,8 @@ Celková váha čajů: {{total.weight / 1000.0}} kg
 </td>
 
 <td class="hiddenCell">
-	<!-- <img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{name}}&amp;compress=true&amp;branding=false&amp;size=150" /> -->
-<img width=232 height=232 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{name}}&amp;compress=true&amp;branding=true&amp;size=150" />
+	<!-- <img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=true&amp;branding=false&amp;size=150" /> -->
+<img width=188 height=188 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=false&amp;branding=true&amp;size=320" />
 </td>
 </tr></table>
 

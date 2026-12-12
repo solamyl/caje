@@ -12,5 +12,8 @@ billing-output.md
 mo-labels-output.txt
 mo-labels-out1
 
+# osobni udaje (cislo uctu), vzor je v example/account.py
+/account.py
+
 # python cache
 __pycache__/

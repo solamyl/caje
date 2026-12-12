@@ -10,6 +10,19 @@ a vytvoří vyúčtování pro každého kupujícího včetně QR platby.
 - Python 3
 - [Jinja2](https://pypi.org/project/Jinja2/) (`pip install jinja2`, v Ubuntu `apt install python3-jinja2`)
 
+## Číslo účtu
+
+Číslo účtu pro platby (text ve vyúčtování i QR kód) je v samostatném
+souboru `account.py`, který je v `.gitignore`, aby se necommitoval.
+Vzor je v `example/account.py`:
+
+```sh
+cp example/account.py .
+# v account.py vyplnit accountNumber a bankCode
+```
+
+Bez `account.py` skončí `billing.py` chybou.
+
 ## Vstupní soubory
 
 Program čte z aktuálního adresáře tři soubory (obvykle symlinky do
@@ -51,8 +64,25 @@ protože obsahují jména a platby kupujících.
 | `mo-labels-output.txt` | štítky na MO balíčky (šablona `mo-labels-template.txt`) |
 | standardní výstup | průběh zpracování, chyby a varování, celkové součty |
 
+## Variabilní symbol a QR platba
+
+Variabilní symbol má 10 číslic: `RRMM` (rok a měsíc **spuštění**
+`billing.py`) + 6 číslic z kontrolního součtu CRC32 jména kupujícího.
+Jméno se bere bez distribučního uzlu (část před první ` - `), takže
+přesun kupujícího do jiného uzlu VS nezmění:
+`1PK2 - Jan Novák` i `Brno - Jan Novák` → VS ze `Jan Novák`.
+Stejné jméno má v jednom měsíci vždy stejný VS.
+
+QR kód pro platbu generuje služba [paylibo](https://qr-platba.cz/pro-vyvojare/restful-api/)
+(odkaz na obrázek v `billing-template.html`). Zpráva pro příjemce je
+jméno kupujícího **bez diakritiky** (`nameAscii`, velikost písmen
+zůstává) a v odkazu je zakódované filtrem `urlencode`. Používá se
+`compress=false`, protože kompaktní formát paylibo převádí na velká
+písmena a chybně mění `ý` na `U`.
+
 ## Nastavení
 
 - `config.py` – velikosti malých a velkých pytlíků pro jednotlivé čaje, cena pytlíků, balné
-- `billing-template.html` – vzhled vyúčtování, číslo účtu a QR platba
+- `account.py` – číslo účtu a kód banky (necommituje se, vzor v `example/account.py`)
+- `billing-template.html` – vzhled vyúčtování a QR platba (číslo účtu dosazuje z `account.py`)
 - `itemkey.py` – normalizace kódů čajů (různé zápisy stejného kódu)

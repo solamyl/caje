@@ -2,9 +2,11 @@
 # -*- coding: utf-8 -*-
 #
 
+import sys
 import math
 import binascii
 import datetime
+import unicodedata
 
 
 #
@@ -16,6 +18,32 @@ def varSymbol(name):
     crc = binascii.crc32(name.encode("utf-8")) & 0xffffffff
     vs = "%02d%02d%06d" % (today.year % 100, today.month, crc % 1000000)
     return vs
+
+
+#
+# odstraneni diakritiky (á→a, ý→y, ř→r, …), velka/mala pismena zustanou
+# pouziva se pro zpravu pro prijemce v QR platbe, protoze paylibo
+# diakritiku prevadi spatne (napr. ý)
+#
+def removeDiacritics(text):
+
+    # NFKD rozlozi pismeno s diakritikou na zakladni pismeno + znamenko
+    text = unicodedata.normalize("NFKD", text)
+    # znamenka (carky, hacky, krouzky) zahodime
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+#
+# jmeno bez distribucniho uzlu, aby se VS nemenil pri presunu do jineho uzlu
+# "1PK2 - Jan Novak" -> "Jan Novak"
+# doplnek za jmenem zustava: "1PK2 - Jan Novak - bratr 1" -> "Jan Novak - bratr 1"
+# deli se podle " - " (s mezerami), takze "Eva Novakova-Svobodova" zustane cele
+#
+def personName(name):
+
+    if " - " in name:
+        return name.split(" - ", 1)[1].strip()
+    return name.strip()
 
 
 #
@@ -31,8 +59,9 @@ def sumOrders(orders):
     for n in list(orders.keys()):
 
         res = { "name": n,
+                "nameAscii": removeDiacritics(n),
                 "orders": orders[n],
-                "varSymbol": varSymbol(n), }
+                "varSymbol": varSymbol(personName(n)), }
 
         for x in ("vo", "mo", "total"):
            res[x] = { "weight": 0, #v gramech
@@ -107,10 +136,20 @@ def renderOutput(buyers, template):
     
     output = ""
 
+    # číslo účtu je v samostatném souboru account.py, který se necommituje
+    try:
+        import account
+    except ModuleNotFoundError:
+        sys.exit("FATAL: chybí soubor account.py s číslem účtu. "
+                "Zkopíruj example/account.py do hlavní složky a vyplň v něm svůj účet.")
+
     fd = open(template, "r")
     #templ = jinja2.Template(str(fd.read(), "utf-8"))
     templ = jinja2.Template(fd.read())
     fd.close()
+
+    # hodnoty spolecne pro vsechny kupujici
+    templ.globals.update(accountNumber=account.accountNumber, bankCode=account.bankCode)
 
     # projed vsechny lidi {jmeno: [{objednavka1}, ...], ...}
     buyerkeys = list(buyers.keys())
