@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
 
@@ -24,7 +24,7 @@ def readOrders(fileName):
 
     orders = {}
 
-    fd = open(fileName, "r")
+    fd = open(fileName, "r", encoding="windows-1250")
     text = fd.read()
     fd.close()
 
@@ -33,14 +33,15 @@ def readOrders(fileName):
     for line in text.splitlines():
 
         ln = ln + 1
-        line = unicode(line, "windows-1250")
+        #line = str(line, "windows-1250") #konverze CP přesunutá do otevírání souboru
+        #line = str(line)
         #line = unicode(line, "utf-8")
 
         # #       kdo     co      popis   pozn.   kolik
         # 231     patrik.modesto  211     211 - Formosa Special MI XIANG Wild Black Tea - 120g    4 ks
         # 276     jan.sechovec    707 000 342     707 000342 - Le Touareg - 100g  100
         t = line.split("\t")
-        #print t
+        #print(t)
 
         # prvni radek je zahlavi - zkontroluj pozice sloupcu
         # znak '#' na zacatku neni komentar ale napis v zahlavi
@@ -49,17 +50,17 @@ def readOrders(fileName):
             i = 0
             while i < len(t):
                 t[i] = t[i].lower()
-                if t[i] in (u"#", u"ř", u"ř.", u"radek", u"řádek", u"line", ):
+                if t[i] in ("#", "ř", "ř.", "radek", "řádek", "line", ):
                     columnIndex["line"] = i
-                elif t[i] in (u"kdo", u"jmeno", u"jméno", ):
+                elif t[i] in ("kdo", "jmeno", "jméno", ):
                     columnIndex["name"] = i
-                elif t[i] in (u"co", u"kod", u"kód", ):
+                elif t[i] in ("co", "kod", "kód", ):
                     columnIndex["item"] = i
-                elif t[i] in (u"popis", u"nazev", u"název", ):
+                elif t[i] in ("popis", "nazev", "název", ):
                     columnIndex["description"] = i
-                elif t[i] in (u"pozn", u"pozn.", u"poznámka", u"comment", ):
+                elif t[i] in ("pozn", "pozn.", "poznámka", "comment", ):
                     columnIndex["comment"] = i
-                elif t[i] in (u"kolik", u"mnozstvi", u"množství", ):
+                elif t[i] in ("kolik", "mnozstvi", "množství", ):
                     columnIndex["quantity"] = i
                 i = i + 1
 
@@ -67,7 +68,7 @@ def readOrders(fileName):
             if "name" not in columnIndex \
                     or "item" not in columnIndex \
                     or "quantity" not in columnIndex:
-                print "ERR: v zahlavi nenalezene povinne sloupce 'kdo', 'co' a 'kolik' (%s, line %d): >>>%s<<<" % (fileName, ln, line)
+                print("ERR: v zahlavi nenalezene povinne sloupce 'kdo', 'co' a 'kolik' (%s, line %d): >>>%s<<<" % (fileName, ln, line))
                 return orders
             # dalsi radek z objednavky
             continue
@@ -80,7 +81,7 @@ def readOrders(fileName):
         if len(t) >= 3 and len(t[1]) == 0 and len(t[2]) == 0:
             continue #prazdny radek
         if len(t) < 5:
-            print "ERR: podivny radek (%s, line %d): >>>%s<<<" % (fileName, ln, line)
+            print("ERR: podivny radek (%s, line %d): >>>%s<<<" % (fileName, ln, line))
             continue #podivna radka
 
         # nacti povinne sloupce
@@ -109,7 +110,7 @@ def readOrders(fileName):
         try:
             int(t[0]) #zkus jestli je to cislo
         except:
-            print "ERR: kod caje neni cislo (%s, line %d): >>>%s<<<" % (fileName, ln, itemTxt)
+            print("ERR: kod caje neni cislo (%s, line %d): >>>%s<<<" % (fileName, ln, itemTxt))
             continue #preskoc
         if len(t) > 1:
             #item = item + " "
@@ -131,8 +132,8 @@ def readOrders(fileName):
                     quantity = int(t[0])
                     unit = "g"
                 except:
-                    print "ERR: hodnota mnozstvi neni cislo: (%s, line %d) >>>%s<<<" \
-                            % (fileName, ln, quantityTxt.encode("utf-8"))
+                    print("ERR: hodnota mnozstvi neni cislo: (%s, line %d) >>>%s<<<" \
+                            % (fileName, ln, quantityTxt))
         else:
             t[1] = t[1].strip()
             if t[1] == "ks":
@@ -148,8 +149,8 @@ def readOrders(fileName):
                 quantity = int(t[0])
                 unit = "g"
             else:
-                print "ERR: podivna hodnota mnozstvi: (%s, line %d) >>>%s<<<" \
-                        % (fileName, ln, quantityTxt.encode("utf-8"))
+                print("ERR: podivna hodnota mnozstvi: (%s, line %d) >>>%s<<<" \
+                        % (fileName, ln, quantityTxt))
          
         o = { #"fileName": fileName,
                 "line": ln,
@@ -177,9 +178,9 @@ if __name__ == "__main__":
     orders = readOrders("objednavka.txt")
  
     for name in orders:
-        print ("== %s ==" % (name)).encode("utf-8")
+        print("== %s ==" % (name))
         for o in orders[name]:
-            print "   %s" % (str(o))
+            print("   %s" % (str(o)))
 
 # end.
 

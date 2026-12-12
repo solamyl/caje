@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
 
@@ -28,7 +28,7 @@ def sumOrders(orders):
     result = {}
 
     # projed vsechny lidi {jmeno: [{objednavka1}, ...], ...}
-    for n in orders.keys():
+    for n in list(orders.keys()):
 
         res = { "name": n,
                 "orders": orders[n],
@@ -108,18 +108,19 @@ def renderOutput(buyers, template):
     output = ""
 
     fd = open(template, "r")
-    templ = jinja2.Template(unicode(fd.read(), "utf-8"))
+    #templ = jinja2.Template(str(fd.read(), "utf-8"))
+    templ = jinja2.Template(fd.read())
     fd.close()
 
     # projed vsechny lidi {jmeno: [{objednavka1}, ...], ...}
-    buyerkeys = buyers.keys()
+    buyerkeys = list(buyers.keys())
     buyerkeys.sort()
     for n in buyerkeys:
 
         b = buyers[n]
-        #print b.keys()
-        #print b
-        #print ""
+        #print(b.keys())
+        #print(b)
+        #print()
 
         # vytvor nice polozky pro baleni a balne
         for o in b["orders"]:
@@ -128,10 +129,10 @@ def renderOutput(buyers, template):
             #print ""
             #print "ORDER:", o
             if not "packages" in o:
-                print "\nERR: item '%s' nenalezen v ceniku:\n" \
-                        "ERR: %s" % (o["item"], o)
+                print("\nERR: item '%s' nenalezen v ceniku:\n" \
+                        "ERR: %s" % (o["item"], o))
 
-                o["comment"] = o["comment"] + u"*** ČAJ NENALEZEN V CENÍKU ***"
+                o["comment"] = o["comment"] + "*** ČAJ NENALEZEN V CENÍKU ***"
                 o["priceList"] = { "item": o["item"],
                          "price": 0.0,
                          "line": o["line"],
@@ -152,7 +153,7 @@ def renderOutput(buyers, template):
 
             # nice pack
             t = ""
-            keys = pack.keys()
+            keys = list(pack.keys())
             keys.sort(reverse = True)
             for i in keys:
                 if len(t) > 0:
@@ -165,7 +166,7 @@ def renderOutput(buyers, template):
 
             # nice packingprice
             t = ""
-            keys = packing.keys()
+            keys = list(packing.keys())
             keys.sort(reverse = True)
             for i in keys:
                 if i == 0.0:
@@ -196,6 +197,10 @@ def renderOutput(buyers, template):
             o["sortKey"] = sk
 
         # vyrendruj jednoho cloveka
+        #xxx= templ.render(b)
+        #output=output+xxx
+        #print(xxx)
+        #print()
         output = output + templ.render(b)
 
     return output
@@ -212,33 +217,33 @@ import sellprice
 # test
 if __name__ == "__main__":
 
-    print "\n============================== nacitani ceniku ===================================="
+    print("\n============================== nacitani ceniku ====================================")
     priceListVO = pricelist.readPriceList("vo-cenik.txt")
     priceListVO.update(pricelist.packingPriceList)
 
     priceListMO = pricelist.readPriceList("mo-cenik.txt")
     pricelist.fillMissingItems(priceListVO, priceListMO)
 
-    print "\n============================== nacitani objednavek ===================================="
+    print("\n============================== nacitani objednavek ====================================")
     orders = orders.readOrders("objednavka.txt")
 
-    print "\n============================== zpracovani objednavek ===================================="
+    print("\n============================== zpracovani objednavek ====================================")
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)
 
-    print "\n============================== estimate baleni ===================================="
+    print("\n============================== estimate baleni ====================================")
     packages.estimatePackages(items)
 
-    print "\n============================== vypocteni kupni ceny ===================================="
+    print("\n============================== vypocteni kupni ceny ====================================")
     buyprice.calculateBuyPrices(items)
 
-    print "\n============================== vypocteni prodejni ceny ===================================="
+    print("\n============================== vypocteni prodejni ceny ====================================")
     sellprice.calculateSellPrices(items)
 
-    print "\n============================== secteni objednavek kazdeho cloveka ===================================="
+    print("\n============================== secteni objednavek kazdeho cloveka ====================================")
     buyers = sumOrders(orders)
 
 
-    print "\n============================== vypis vysledku ===================================="
+    print("\n============================== vypis vysledku ====================================")
 
     ## vytiskni MD text
     #output = renderOutput(buyers, "billing-template.md")
@@ -249,13 +254,15 @@ if __name__ == "__main__":
     # vytiskni HTML text
     output = renderOutput(buyers, "billing-template.html")
     fd = open("billing-output.html", "w")
-    fd.write(output.encode("utf-8"))
+    #fd.write(output.encode("utf-8"))
+    fd.write(output)
     fd.close()
 
     # vygeneruj texty pro MO nalepky
     output = renderOutput(buyers, "mo-labels-template.txt")
     fd = open("mo-labels-output.txt", "w")
-    fd.write(output.encode("utf-8"))
+    #fd.write(output.encode("utf-8"))
+    fd.write(output)
     fd.close()
 
 
@@ -265,13 +272,13 @@ if __name__ == "__main__":
 
 
     # projed vsechny lidi {jmeno: [{objednavka1}, ...], ...}
-    buyerkeys = buyers.keys()
+    buyerkeys = list(buyers.keys())
     buyerkeys.sort()
     for n in buyerkeys:
 
         b = buyers[n]
 
-        print ( "== %s (vaha=%s kg, cena=%.2f Kc) ==" % (n, str(b["total"]["weight"] / 1000.0), b["total"]["totalPrice"]) ).encode("utf-8")
+        print("== %s (vaha=%s kg, cena=%.2f Kc) ==" % (n, str(b["total"]["weight"] / 1000.0), b["total"]["totalPrice"]))
         for o in b["orders"]:
 
             if "packages" not in o:
@@ -283,17 +290,17 @@ if __name__ == "__main__":
             else:
                 vomo = "MO"
 
-            print ("    %s - %d%s - %s - cena:%.2f - caj:%.2f, balne:%.2f, extra:%.2f - %s" \
+            print("    %s - %d%s - %s - cena:%.2f - caj:%.2f, balne:%.2f, extra:%.2f - %s" \
                     % (o["item"], o["quantity"], o["unit"], vomo, o["sellTotal"]["totalPrice"], \
                     o["sellTotal"]["sellPrice"], o["sellTotal"]["packingPrice"], o["sellTotal"]["extraPrice"], \
-                    o["priceList"]["description"])).encode("utf-8")
+                    o["priceList"]["description"]))
 
         # pricti do celkove statistiky 
         for i in ("vo", "mo"):
             for j in ("weight", "orderCount", "packageCount", "listPrice", "buyPrice", "packingPrice", "totalPrice"):
                 stats[i][j] = stats[i][j] + b[i][j]
 
-        print ""
+        print("")
 
     # do buyprice pricti jeste polozky balneho, ktere je uvedene v nakupnich cenach
     # toto balne je s nakupni slevou. balne ktere je rozpocitane u packages uz je BEZ nakupni slevy
@@ -309,37 +316,37 @@ if __name__ == "__main__":
 
 
 
-    print "\n====================================================================="
+    print("\n=====================================================================")
     weight = 0
     listPrice = 0.0
     buyPrice = 0.0
     totalPrice = 0.0
     for i in ("vo", "mo"):
-        print "%s: Celkova vaha caju: %s kg" % (i.upper(), str(stats[i]["weight"] / 1000.0))
+        print("%s: Celkova vaha caju: %s kg" % (i.upper(), str(stats[i]["weight"] / 1000.0)))
         weight = weight + stats[i]["weight"]
-        print "%s: Pocet aktivnich radku v objednavkach: %d" % (i.upper(), stats[i]["orderCount"])
-        print "%s: Pocet kusu zbozi: %d" % (i.upper(), stats[i]["packageCount"])
+        print("%s: Pocet aktivnich radku v objednavkach: %d" % (i.upper(), stats[i]["orderCount"]))
+        print("%s: Pocet kusu zbozi: %d" % (i.upper(), stats[i]["packageCount"]))
         # (v kupnich cenach chybi zapocitane balne - lze spocitat jen v sellprice.py)
         # balne uz je do kupnich cen dodatecne zapocitane
         # sellprice.py - statistika se agreguje podle jednotlivych caju, kde je videt co se
         #                kupovalo, jake bylo balne a pak jaka byla na to cele sleva
         # billing.py - statistika se agreguje podle kupujicich a tam uz je videt jen uctovane balne cloveku bez puvodni
         #              slevy na balne, takze nelze jednoduse touto agregaci spocitat kolik vse stalo v nakupu se slevou
-        print "%s: Celkova kupni cena podle ceniku: %.2f Kc" % (i.upper(), stats[i]["listPrice"] + stats[i]["packingPrice"])
+        print("%s: Celkova kupni cena podle ceniku: %.2f Kc" % (i.upper(), stats[i]["listPrice"] + stats[i]["packingPrice"]))
         listPrice = listPrice + stats[i]["listPrice"] + stats[i]["packingPrice"]
-        print "%s: Celkova kupni cena po sleve: %.2f Kc" % (i.upper(), stats[i]["buyPrice"])
+        print("%s: Celkova kupni cena po sleve: %.2f Kc" % (i.upper(), stats[i]["buyPrice"]))
         buyPrice = buyPrice + stats[i]["buyPrice"]
-        print "%s: Celkova prodejni cena: %.2f Kc" % (i.upper(), stats[i]["totalPrice"])
+        print("%s: Celkova prodejni cena: %.2f Kc" % (i.upper(), stats[i]["totalPrice"]))
         totalPrice = totalPrice + stats[i]["totalPrice"]
-        print "-----"
-    print "Pocet nakupujicich: %s" % (len(buyerkeys), )
-    print "Celkova vaha caju: %s kg" % (str(weight / 1000.0), )
-    print "Celkova hodnota v cenikovych cenach: %.2f Kc" % (listPrice, )
-    print "Sleva z cenikovych cen: %.2f Kc (%.1f%%)" % (listPrice - buyPrice, 100.0 * (listPrice - buyPrice) / listPrice, )
-    print "Celkova kupni cena po sleve: %.2f Kc" % (buyPrice, )
-    print "Celkova prodejni cena: %.2f Kc" % (totalPrice, )
-    print "Rozdil nakup-prodej: %.2f Kc" % (totalPrice - buyPrice, )
-    print ""
+        print("-----")
+    print("Pocet nakupujicich: %s" % (len(buyerkeys), ))
+    print("Celkova vaha caju: %s kg" % (str(weight / 1000.0), ))
+    print("Celkova hodnota v cenikovych cenach: %.2f Kc" % (listPrice, ))
+    print("Sleva z cenikovych cen: %.2f Kc (%.1f%%)" % (listPrice - buyPrice, 100.0 * (listPrice - buyPrice) / listPrice, ))
+    print("Celkova kupni cena po sleve: %.2f Kc" % (buyPrice, ))
+    print("Celkova prodejni cena: %.2f Kc" % (totalPrice, ))
+    print("Rozdil nakup-prodej: %.2f Kc" % (totalPrice - buyPrice, ))
+    print("")
 
 # end.
 

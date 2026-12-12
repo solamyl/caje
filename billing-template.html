@@ -84,7 +84,8 @@ Celková váha čajů: {{total.weight / 1000.0}} kg
 </td>
 
 <td class="hiddenCell">
-<img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{name}}&amp;compress=true&amp;branding=false&amp;size=150" />
+	<!-- <img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{name}}&amp;compress=true&amp;branding=false&amp;size=150" /> -->
+<img width=232 height=232 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber=xxxxxxxxxx&amp;bankCode=xxxx&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{name}}&amp;compress=true&amp;branding=true&amp;size=150" />
 </td>
 </tr></table>
 
@@ -106,9 +107,9 @@ Celková váha čajů: {{total.weight / 1000.0}} kg
 <td class="itemsCell" style="text-align: left;">{{o.priceList.item|replace(" ", "&nbsp;")}}</td>
 <td class="itemsCell" style="text-align: center;">{% if o.unit == "vzorek" %}vzorek{% elif o.quantity == 0 %}-{% else %}{{o.quantity}}&nbsp;{{o.unit}}{% endif %}</td>
 <td class="itemsCell" style="text-align: left;">{{o.priceList.description}}{% if o.comment %} <b><i>| {{o.comment}}</i></b>{% endif %}</td> 
-<td class="itemsCell" >{% if o.wholesale %}VO{% else %}MO{% endif %}</td> 
-<td class="itemsCell" style="text-align: right;">{% if o.sellTotal.unitPrice > 0.0 %}{{"%.2f"|format(o.sellTotal.unitPrice)}}{% endif %}</td> 
-<td class="itemsCell" style="text-align: right;">{% if o.sellTotal.unitPrice > 0.0 and o.sellTotal.sellPrice > 0.0 %}{{o.sellTotal.sellPrice / o.sellTotal.unitPrice}}{% endif %}</td> 
+<td class="itemsCell" >{% if o.sellTotal.unitPrice > 0.0 and o.sellTotal.sellPrice > 0.0 %}{% if o.wholesale %}VO{% else %}MO{% endif %}{% endif %}</td> 
+<td class="itemsCell" style="text-align: right;">{% if o.sellTotal.unitPrice > 0.0 and o.sellTotal.sellPrice > 0.0 %}{{"%.2f"|format(o.sellTotal.unitPrice)}}{% endif %}</td> 
+<td class="itemsCell" style="text-align: right;">{% if o.sellTotal.unitPrice > 0.0 and o.sellTotal.sellPrice > 0.0 %}{{"%.1f"|format(o.sellTotal.sellPrice / o.sellTotal.unitPrice)}}{% endif %}</td> 
 <td class="itemsCell" >{{o.nicePackingPrice|replace(" ", "&nbsp;")}}</td> 
 <td class="itemsCell" style="text-align: right;">{{"%.2f"|format(o.sellTotal.totalPrice)}}</td> 
 </tr>

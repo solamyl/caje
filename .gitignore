@@ -1,0 +1,16 @@
+# backup soubory
+*.bak
+*.backup
+*-backup*
+
+# podslozky s ceniky, objednavkami a vystupy jednotlivych nakupu (YYYYMMDD)
+/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]/
+
+# vygenerovane vystupy s osobnimi udaji (jmena, platby)
+billing-output.html
+billing-output.md
+mo-labels-output.txt
+mo-labels-out1
+
+# python cache
+__pycache__/

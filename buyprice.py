@@ -1,24 +1,20 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
 
-
-# pri cenotvorbe je potreba rozlisovat dva instituty - balne,
-# ktere se bud plati (48 kc) nebo neplati na prvnim balicku caje a pak
-# cenu pytliku, ktera se plati u kazdeho dalsiho baleni stejneho caje
-
-# balne Kc
-#fullPackingPrice = 48.0
-fullPackingPrice = 15.0 #dnes nakupujeme levne bez plneho balneho
-
-# cena pytliku
-smallBagPrice = 15.0
-#largeBagPrice = fullPackingPrice / 2
-largeBagPrice = 15.0 #zlevnene od listopad 2018
-
-
+import config
 import itemkey
 import packages
+import decimal
+
+
+#
+# zaokrouhleni na cele Kc postaru (0.5 nahoru), jako Python 2 a cajovna
+# (python3 round() zaokrouhluje 0.5 k sudemu cislu: 178.5 => 178)
+#
+def roundHalfUp(x):
+
+    return float(decimal.Decimal(repr(x)).quantize(decimal.Decimal("1"), rounding=decimal.ROUND_HALF_UP))
 
 
 #
@@ -118,7 +114,7 @@ def getPackingPrice(itemKey, quantity, priceListVO):
 
     # plati se jen pro VO caje v cenách od 370 Kč do 1.000 Kč/kg a hmotnost mensi nez 1kg
     if getWholesaleLevel(quantity, priceListVO[itemKey]) == 1:
-        return fullPackingPrice
+        return config.packingPrice
     return 0.0
 
 
@@ -134,7 +130,7 @@ def calculateBuyPrices(items):
     packingCount = {}
 
     # projed vsechny caje
-    for ik in items.keys():
+    for ik in list(items.keys()):
 
         # zjisti jestli se bude platit balne 48 kc
         # wsLevel: 0=MO, 1=ano balne 48 Kc (VO), 2=cisty VO bez balneho
@@ -143,15 +139,16 @@ def calculateBuyPrices(items):
             items[ik]["wsLevel"] = getWholesaleLevel(items[ik]["quantity"], items[ik]["priceList"])
             if items[ik]["priceList"]["unit"] == "g":
                 if items[ik]["wsLevel"] == 1:
-                    firstPackingPrice = fullPackingPrice
+                    firstPackingPrice = config.packingPrice
                 else:
                     firstPackingPrice = 0.0
                 #print "FPP", firstPackingPrice
         else:
             items[ik]["wsLevel"] = 0 #neni k dispozici VO cenik
 
-        #print ik, items[ik]
-        #print ""
+        if ik == "601":
+            print(ik, items[ik])
+            print()
 
         # projed vsechny objednavky caje
         for o in items[ik]["orders"]:
@@ -170,6 +167,8 @@ def calculateBuyPrices(items):
             else:
                 o["wsLevel"] = 0 #neni k dispozici VO cenik
             #print "O, buyerQuantity, wsLevel:", o, buyerQuantity, wsLevel
+            if ik == "601":
+                print(f"O: {o}, buyerQuantity: {buyerQuantity}, wsLevel: {o['wsLevel']}")
 
             # projed vsechny balicky caje v kazde objednavce
             for p in o["packages"]:
@@ -189,9 +188,9 @@ def calculateBuyPrices(items):
                             # velkoobchod
                             buy = { "listPrice": items[ik]["priceList"]["price"] * q / 1000.0 } #cenik je v kg
                             if p["size"] == "large":
-                                buy["bagPrice"] = largeBagPrice
+                                buy["bagPrice"] = config.largeBagPrice
                             elif p["size"] == "small":
-                                buy["bagPrice"] = smallBagPrice
+                                buy["bagPrice"] = config.smallBagPrice
 
                             # nastav balne
                             if firstPackingPrice != None:
@@ -215,17 +214,37 @@ def calculateBuyPrices(items):
                         else:
                             # maloobchod, MO cenik plati od 100g vyse. pokud se kupuje 50g, pripocitava se 12 kc navic
                             # tvorba ceny plati pro celkovy objem caje, ne podle toho jak je nasekane do pytliku
+                            if ik == "601":
+                                print(f"cenik: {items[ik]['priceList']}")
+                                print(f"q: {q}")
+                                print(f"cena: {items[ik]['priceList']['price'] * q / 1000.0}")
+                                print()
                             buy = { "listPrice": items[ik]["priceList"]["price"] * q / 1000.0, #cenik je v kg
                                     "bagPrice": 0.0,
                                     "packingPrice": 0.0 }
-                                    
-                            if o["quantity"] < packages.smallPackageMaxContent["default"] / 2:
+                            if ik == "601":
+                                print(f"buy struct: {buy}")
+                                print(f"config: {config}")
+                                print()
+                            
+                            ### @@@@ POZOR OBSOLETE KÓD S RŮZNOU CENOU PRO RŮZNÉ PYTLÍKY !!!!!
+                            """
+                            if o["quantity"] < config.smallBagMaxContent["default"] / 2:
                                 # (test<50g) 10g baleni ma 20 Kc fee, ale to nepouzivame
                                 # listprice zaokrouhlit na cele kc
                                 buy["listPrice"] = round(buy["listPrice"]) + 20.0
-                            elif o["quantity"] < packages.smallPackageMaxContent["default"]:
+                            elif o["quantity"] < config.smallBagMaxContent["default"]:
                                 # (test<100g) 50g baleni ma navic 12 Kc fee a listprice zaokrouhlena na cele Kc
                                 buy["listPrice"] = round(buy["listPrice"]) + 12.0
+                            """
+
+                            if o["quantity"] < 50: #jsme v modu units="g"
+                                # (test<50g) 10g baleni ma 20 Kc fee, ale to nepouzivame
+                                # listprice zaokrouhlit na cele kc
+                                buy["listPrice"] = roundHalfUp(buy["listPrice"]) + 20.0
+                            elif o["quantity"] < 100:
+                                # (test<100g) 50g baleni ma navic 12 Kc fee a listprice zaokrouhlena na cele Kc
+                                buy["listPrice"] = roundHalfUp(buy["listPrice"]) + 12.0
 
                     else:
                         # prodej na kusy
@@ -237,6 +256,9 @@ def calculateBuyPrices(items):
                 #print "P", p
                 #print "buy", buy
                 #print ""
+                if ik == "601":
+                    print(f"P: {p}, buy: {buy}")
+                    print()
                 p["buy"] = buy
 
                 # zaeviduj balne statistiku balnych
@@ -248,13 +270,13 @@ def calculateBuyPrices(items):
     # 999 00443 - plne balne < 1kg - 48 kc
     # 999 00443 - polovicni balne - 24 kc
     # 999 000498 - balne - sacek s polepkou - 15 kc
-    print "packingCount:", packingCount
+    print("packingCount{(cena: počet),}:", packingCount)
 
-    q1 = packingCount.get(fullPackingPrice, 0)
-    q2 = packingCount.get(fullPackingPrice / 2.0, 0) / 2.0 #prepocti na cela balna
-    if q1 > 0 and fullPackingPrice == smallBagPrice:
+    q1 = packingCount.get(config.packingPrice, 0)
+    q2 = packingCount.get(config.packingPrice / 2.0, 0) / 2.0 #prepocti na cela balna
+    if q1 > 0 and config.packingPrice == config.smallBagPrice:
         q1 = 0
-    if q2 > 0 and fullPackingPrice / 2.0 == smallBagPrice:
+    if q2 > 0 and config.packingPrice / 2.0 == config.smallBagPrice:
         q2 = 0
     if q1 > 0 or q2 > 0:
         ik = itemkey.makeItemKey("999 00443")
@@ -291,7 +313,7 @@ def calculateBuyPrices(items):
             } )
     # "package" pro polovicni balne
     if q2 > 0:
-        desc2 = u"poloviční %s (%dx)" % (pl["description"], packingCount[largeBagPrice])
+        desc2 = "poloviční %s (%dx)" % (pl["description"], packingCount[config.largeBagPrice])
         items[ik]["orders"].append( {
                 "line": -1,
                 "lineId": "",
@@ -314,7 +336,7 @@ def calculateBuyPrices(items):
                 }, ],
             } )
 
-    q1 = packingCount.get(smallBagPrice, 0)
+    q1 = packingCount.get(config.smallBagPrice, 0)
     if q1 > 0:
         ik = itemkey.makeItemKey("999 000498")
         pl = pricelist.packingPriceList[ik]
@@ -352,7 +374,7 @@ def calculateBuyPrices(items):
 
     # spocti celkovou sumu VO objednavek
     voTotal = 0.0
-    for ik in items.keys():
+    for ik in list(items.keys()):
         # kdyz je VO item
         if items[ik]["wholesale"]:
             # projed vsechny objednavky caje
@@ -363,17 +385,17 @@ def calculateBuyPrices(items):
                     voTotal = voTotal + p["buy"]["listPrice"]
 
     if voTotal >= 7000:
-        print "INFO: celkova suma VO polozek %.2f Kc, pocitam slevu 3%%" % voTotal
+        print("INFO: celkova suma VO polozek %.2f Kc, pocitam slevu 3%%" % voTotal)
         vo3pctSale = True
     else:
-        print "INFO: celkova suma VO polozek %.2f Kc, BEZ slevy 3%%" % voTotal
+        print("INFO: celkova suma VO polozek %.2f Kc, BEZ slevy 3%%" % voTotal)
         vo3pctSale = False
 
     if voTotal < 2000:
-        print "ERR: nedostatecna velikost objednavky %.2f Kc (< 2000 Kc) pro velkoobchodni prodej!!" % voTotal
+        print("ERR: nedostatecna velikost objednavky %.2f Kc (< 2000 Kc) pro velkoobchodni prodej!!" % voTotal)
 
     # projed vsechny caje
-    for ik in items.keys():
+    for ik in list(items.keys()):
         # projed vsechny objednavky caje
         for o in items[ik]["orders"]:
             # projed vsechny nakupni ceny kazde objednavky
@@ -400,38 +422,38 @@ import matchorders
 # test
 if __name__ == "__main__":
 
-    print "\n============================== nacitani ceniku ===================================="
+    print("\n============================== nacitani ceniku ====================================")
     priceListVO = pricelist.readPriceList("vo-cenik.txt")
     priceListVO.update(pricelist.packingPriceList)
 
     priceListMO = pricelist.readPriceList("mo-cenik.txt")
     pricelist.fillMissingItems(priceListVO, priceListMO)
 
-    print "\n============================== nacitani objednavek ===================================="
+    print("\n============================== nacitani objednavek ====================================")
     orders = orders.readOrders("objednavka.txt")
 
-    print "\n============================== zpracovani objednavek ===================================="
+    print("\n============================== zpracovani objednavek ====================================")
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)
 
-    print "\n============================== estimate baleni ===================================="
+    print("\n============================== estimate baleni ====================================")
     packages.estimatePackages(items)
 
-    print "\n============================== vypocteni kupni ceny ===================================="
+    print("\n============================== vypocteni kupni ceny ====================================")
     calculateBuyPrices(items)
 
 
     #print items
 
-    print "\n============================== vypis vysledku ===================================="
+    print("\n============================== vypis vysledku ====================================")
     stats = {}
     for i in ("vo", "mo"):
         stats[i] = { "weight": 0, "orderCount": 0, "packageCount": 0, "listPrice": 0.0, "buyPrice": 0.0 }
 
-    itemkeys = items.keys()
+    itemkeys = list(items.keys())
     itemkeys.sort()
     for ik in itemkeys:
 
-        print
+        print()
         #print str(items[ik])
 
         # napis pro VO level
@@ -443,10 +465,10 @@ if __name__ == "__main__":
             vomo = "VELKOOBCHOD"
 
 
-        print ( "== %s - %s (%s, VOprice=%d, quantity=%d%s) ==" \
+        print("== %s - %s (%s, VOprice=%d, quantity=%d%s) ==" \
                 % (ik, items[ik]["priceList"]["description"], \
                 vomo, priceListVO[ik]["price"], \
-                items[ik]["quantity"], priceListVO[ik]["unit"]) ).encode("utf-8")
+                items[ik]["quantity"], priceListVO[ik]["unit"]))
 
         for o in items[ik]["orders"]:
 
@@ -473,17 +495,17 @@ if __name__ == "__main__":
 
 
             if o["unit"] == "vzorek":
-                print ( "   %s - %s" % (o["unit"], o["name"]) ).encode("utf-8")
+                print("   %s - %s" % (o["unit"], o["name"]))
                 for p in o["packages"]:
-                    print "      [%s] - balne:%.2f - cenik:%.2f - nakup:%.2f" \
-                            % (p["quantity"], p["buy"]["packingPrice"], p["buy"]["listPrice"], p["buy"]["buyPrice"])
+                    print("      [%s] - balne:%.2f - cenik:%.2f - nakup:%.2f" \
+                            % (p["quantity"], p["buy"]["packingPrice"], p["buy"]["listPrice"], p["buy"]["buyPrice"]))
             else:
                 #print o
-                print ("   %d%s - %s%s" % (o["quantity"], o["unit"], o["name"], vo) ).encode("utf-8")
+                print("   %d%s - %s%s" % (o["quantity"], o["unit"], o["name"], vo))
                 # vypis package
                 for p in o["packages"]:
-                    print "      [%d] - balne:%.2f - cenik:%.2f - nakup:%.2f" \
-                            % (p["quantity"], p["buy"]["packingPrice"], p["buy"]["listPrice"], p["buy"]["buyPrice"])
+                    print("      [%d] - balne:%.2f - cenik:%.2f - nakup:%.2f" \
+                            % (p["quantity"], p["buy"]["packingPrice"], p["buy"]["listPrice"], p["buy"]["buyPrice"]))
 
                     # secti hodnotu objednavek
                     s["listPrice"] = s["listPrice"] + p["buy"]["listPrice"]
@@ -496,15 +518,15 @@ if __name__ == "__main__":
                 s["packageCount"] = s["packageCount"] + len(o["packages"]) #vcetne vzorku
             
 
-    print "\n====================================================================="
+    print("\n=====================================================================")
     for i in ("vo", "mo"):
-        print "%s: Celkova vaha caju: %s kg" % (i.upper(), str(stats[i]["weight"] / 1000.0))
-        print "%s: Pocet aktivnich radku v objednavkach: %d" % (i.upper(), stats[i]["orderCount"])
-        print "%s: Pocet kusu zbozi: %d" % (i.upper(), stats[i]["packageCount"])
-        print "%s: Celkova cena podle ceniku: %.2f Kc" % (i.upper(), stats[i]["listPrice"])
-        print "%s: Celkova cena po sleve: %.2f Kc" % (i.upper(), stats[i]["buyPrice"])
-        print "-----"
-    print ""
+        print("%s: Celkova vaha caju: %s kg" % (i.upper(), str(stats[i]["weight"] / 1000.0)))
+        print("%s: Pocet aktivnich radku v objednavkach: %d" % (i.upper(), stats[i]["orderCount"]))
+        print("%s: Pocet kusu zbozi: %d" % (i.upper(), stats[i]["packageCount"]))
+        print("%s: Celkova cena podle ceniku: %.2f Kc" % (i.upper(), stats[i]["listPrice"]))
+        print("%s: Celkova cena po sleve: %.2f Kc" % (i.upper(), stats[i]["buyPrice"]))
+        print("-----")
+    print("")
 
 # end.
 

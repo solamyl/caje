@@ -1,12 +1,12 @@
 {#- vim: set ft=htmldjango: -#}
 {# -*- coding: utf-8 -*- #}
-{%- set printName = true -%}
+{%- set ns = namespace(printName = true) -%}
 {% for o in orders|sort(attribute="sortKey") -%}
 {% if (not o.wholesale and o.quantity > 0) or o.unit == "vzorek" -%}
-{% if printName %}
+{% if ns.printName %}
 
 {{name}}
-{% set printName = false %}{% endif -%}
+{% set ns.printName = false %}{% endif -%}
 {{o.priceList.item}}: {% if o.unit == "vzorek" %}vzorek{% else %}{{o.quantity}} {{o.unit}}{% endif %}
 {% endif -%}
 {% endfor -%}

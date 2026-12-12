@@ -1,9 +1,9 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
 
+import config
 import itemkey
-import buyprice
 
 
 #
@@ -12,16 +12,16 @@ import buyprice
 packingPriceList= { 
     itemkey.makeItemKey("999 00443"): {
         "item": "999 00443",
-        "description": u"balné < 1 kg",
+        "description": "balné < 1 kg",
         "unit": "ks",
-        "price": buyprice.fullPackingPrice,
+        "price": config.packingPrice,
         "line": -1
     },
     itemkey.makeItemKey("999 000498"): {
         "item": "999 000498",
-        "description": u"balné - sáček s polepkou",
+        "description": "balné - sáček s polepkou",
         "unit": "ks",
-        "price": buyprice.smallBagPrice,
+        "price": config.smallBagPrice,
         "line": -1,
     }
 }
@@ -77,8 +77,8 @@ def parseLineTxt(fileName, ln, line):
     if unit == "kg":
         unit = "g" #pouzivej jednotne gramy, ne kilogramy
     elif unit != "ks" and unit != "kg" and unit != "bal":
-        print "ERR: podivna jednotka mnozstvi v ceniku (%s, line %d): " \
-                ">>>%s<<<" % (fileName, ln, line.encode("utf-8"))
+        print("ERR: podivna jednotka mnozstvi v ceniku (%s, line %d): " \
+                ">>>%s<<<" % (fileName, ln, line))
 
     price = float(t[idx])
     idx = idx + 1
@@ -114,8 +114,8 @@ def parseLineCsv(fileName, ln, line):
     if unit == "kg":
         unit = "g" #pouzivej jednotne gramy, ne kilogramy
     elif unit != "ks" and unit != "kg" and unit != "bal":
-        print "ERR: podivna jednotka mnozstvi v ceniku (%s, line %d): " \
-                ">>>%s<<<" % (fileName, ln, line.encode("utf-8"))
+        print("ERR: podivna jednotka mnozstvi v ceniku (%s, line %d): " \
+                ">>>%s<<<" % (fileName, ln, line))
 
     desc = t[idx]
     idx = idx + 1
@@ -136,7 +136,7 @@ def readPriceList(fileName):
 
     priceList = {}
 
-    fd = open(fileName, "r")
+    fd = open(fileName, "r", encoding="utf-8")
     text = fd.read()
     fd.close()
 
@@ -145,8 +145,9 @@ def readPriceList(fileName):
 
         #print ">>>", line
         ln = ln + 1
-        #line = unicode(line, "windows-1250")
-        line = unicode(line, "utf-8")
+        #line = unicode(line, "windows-1250") #konverze CP přesunutá do otevírání souboru
+        #line = str(line, "utf-8")
+        #line = str(line) #už není potřeba
         if len(line) > 0 and line[0] == "#":
             continue #komentar - umele dodana syntax
 
@@ -158,7 +159,7 @@ def readPriceList(fileName):
 
         lineNoTab = line.replace("\t", " ")
         t = lineNoTab.strip().split(" ")
-        if len(t) >= 5 and t[-1] == u"Kč":
+        if len(t) >= 5 and t[-1] == "Kč":
             # mozny format 1 - cisty text ceniku oddeleny mezerami
             # over jestli je na zacatku cislo
             n = None
@@ -167,8 +168,8 @@ def readPriceList(fileName):
             except:
                 pass
             if n == None:
-                print "ERR: rozbita radka v TXT ceniku: (%s, line %d) " \
-                        ">>>%s<<<" % (fileName, ln, line.encode("utf-8"))
+                print("ERR: rozbita radka v TXT ceniku: (%s, line %d) " \
+                        ">>>%s<<<" % (fileName, ln, line))
                 continue # radka nezacina cislem
 
             # ok, je to format 1
@@ -176,7 +177,7 @@ def readPriceList(fileName):
 
         else:
             t = line.strip().split(";")
-            if len(t) >= 5 and t[2] == u"Kč":
+            if len(t) >= 5 and t[2] == "Kč":
                 # mozny format 2 - csv cenik oddeleny stredniky
                 # over jestli prvni slovo z prvni polozky je cislo
                 n = None
@@ -185,8 +186,8 @@ def readPriceList(fileName):
                 except:
                     pass
                 if n == None:
-                    print "ERR: rozbita radka v CSV ceniku: (%s, line %d) " \
-                            ">>>%s<<<" % (fileName, ln, line.encode("utf-8"))
+                    print("ERR: rozbita radka v CSV ceniku: (%s, line %d) " \
+                            ">>>%s<<<" % (fileName, ln, line))
                     continue # radka nezacina cislem
 
                 # ok, je to format 2
@@ -273,18 +274,18 @@ def readPriceList(fileName):
                     # podarilo se rozparsovat, zvol novejsi nebo starsi zaznam
                     if newNum < oldNum:
                         # novejsi hodnota je nizsi - dej ji do ceniku misto predchozi
-                        print "INFO: pouzivam novou cenikovou polozku '%s' '%s' (%s, line %d) namisto predchozi '%s' (%s, line %d)" \
-                                % (itemKey, newTxt, fileName, ln, oldtxt, fileName, priceList[itemKey]["line"])
+                        print("INFO: pouzivam novou cenikovou polozku '%s' '%s' (%s, line %d) namisto predchozi '%s' (%s, line %d)" \
+                                % (itemKey, newTxt, fileName, ln, oldtxt, fileName, priceList[itemKey]["line"]))
                         priceList[itemKey] = pl #replacni prechozi zaznam
                     else:
                         # starsi hodnota je mensi - nech ji tam
-                        print "INFO: pouzivam predchozi cenikovou polozku '%s' '%s' (%s, line %d), novou '%s' ignoruju (%s, line %d)" \
-                                % (itemKey, oldTxt, fileName, priceList[itemKey]["line"], newTxt, fileName, ln)
+                        print("INFO: pouzivam predchozi cenikovou polozku '%s' '%s' (%s, line %d), novou '%s' ignoruju (%s, line %d)" \
+                                % (itemKey, oldTxt, fileName, priceList[itemKey]["line"], newTxt, fileName, ln))
                 else:
                     # jsou prilis rozdilne - nedelej nic, bude tam ta prvni
-                    print "ERR: duplicitni polozka '%s' v ceniku (%s, line %d):" \
+                    print("ERR: duplicitni polozka '%s' v ceniku (%s, line %d):" \
                             "\nERR:    old: %s\nERR:    new: %s" \
-                            % (itemKey, fileName, ln, str(priceList[itemKey]), str(pl))
+                            % (itemKey, fileName, ln, str(priceList[itemKey]), str(pl)))
         else:
             # zaloz novou polozku do ceniku
             priceList[itemKey] = pl
@@ -301,7 +302,7 @@ def fillMissingItems(primaryPriceList, secondaryPriceList):
     # projdi sekundarni cenik a pokud nenajdes zaznam v primarnim ceniku tak dopln s nulovou cenu
     for ik in secondaryPriceList:
         if ik not in primaryPriceList:
-            print "INFO: '%s' pouze v sekundarnim ceniku" % ik
+            print("INFO: '%s' pouze v sekundarnim ceniku" % ik)
             primaryPriceList[ik] = dict(secondaryPriceList[ik]) #independent copy
             primaryPriceList[ik]["price"] = 0.0
             primaryPriceList[ik]["line"] = -1
@@ -315,10 +316,10 @@ if __name__ == "__main__":
     priceList = readPriceList("vo-cenik.txt")
     fillMissingItems(priceList, priceListMO)
 
-    print "=========================================="
+    print("==========================================")
 
     for ik in priceList:
-        print "%s: %s" % (ik, str(priceList[ik]))
+        print("%s: %s" % (ik, str(priceList[ik])))
         #print "%s: %s" % (ik, str(priceList[ik]))
         #print ("%s  price=%.2f  unit=%s  %s" \
         #        % (ik, priceList[ik]["price"], priceList[ik]["unit"], \
