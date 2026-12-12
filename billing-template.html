@@ -13,6 +13,7 @@ body {
 }
 table {
     border-collapse: collapse;
+    margin-bottom: 0.5em;
 }
 
 .hiddenCell {
@@ -24,6 +25,10 @@ table {
     border-style: none;
     border-width: 0px;
     padding: 0px; 
+}
+
+.normalPara {
+    margin-bottom: 0.5em;
 }
 
 .itemsHeader {
@@ -66,26 +71,31 @@ table {
 <body>
 
 <table><tr>
-<td class="hiddenCell">
+<td class="hiddenCell" style="padding-right: 1em;">
 <h1>{{name}}</h1>
 
-<p>
-Celková cena: <b>{{"%.2f"|format(total.totalPriceRounded)}} Kč</b>
-(zaokrouhlení {{"%.2f"|format(total.totalPriceRounded - total.totalPrice)}} Kč)<br />
+<p class="normalPara">
+Celková cena: <b>{{"%.0f"|format(total.totalPriceRounded)}} Kč</b>
+<span style="color: #808080;">(zaokrouhlení {{"%.2f"|format(total.totalPriceRounded - total.totalPrice)}} Kč)</span>
 </p>
-<p>
+<p style="margin-bottom: 0;">
 Prosím zaplatit na účet: <b>{{accountNumber}} / {{bankCode}}</b><br />
-Variabilní symbol: <b>{{varSymbol}}</b><br />
-Kód pro QR platbu je vpravo &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash; &ndash;&gt;&gt;<br />
+Variabilní symbol: <b>{{varSymbol}}</b>
 </p>
-<p>
-Celková váha čajů: {{total.weight / 1000.0}} kg
+<!-- sipka k QR kodu: tecky vyplni zbytek sirky sloupce az k obrazku -->
+<table style="width: 100%; border-collapse: collapse;"><tr>
+<td class="hiddenCell" style="white-space: nowrap; color: #808080;">Kód pro QR platbu je vpravo</td>
+<td class="hiddenCell" style="width: 100%; vertical-align: middle;"><div style="min-width: 200px; border-bottom: 2px dotted #808080; margin: 2px 2px 0 6px;"></div></td>
+<td class="hiddenCell" style="color: #808080; vertical-align: middle;">&#9658;</td>
+</tr></table>
+<p class="normalPara">
+Celková váha čajů: <b>{{total.weight / 1000.0}} kg</b>
 </p>
 </td>
 
 <td class="hiddenCell">
 	<!-- <img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=true&amp;branding=false&amp;size=150" /> -->
-<img width=188 height=188 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=false&amp;branding=true&amp;size=320" />
+<img width=208 height=208 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=false&amp;branding=true&amp;size=360" />
 </td>
 </tr></table>
 
@@ -121,18 +131,16 @@ Celková váha čajů: {{total.weight / 1000.0}} kg
 <b>Ceník</b> - VO = čaj byl za velkoobchodní cenu, MO = čaj byl za maloobchodní cenu + sleva 20%.
 </p>
 <p class="notesPara">
-<b>Cena/J</b> - jednotková cena. U čajů prodávaných na váhu je to cena za 100 g.
-U čajů prodávaných na kusy je to cena za 1 ks.
-U MO čajů se liší jednotková cena za 50 g a za 100 g, protože je v tom rovnou započítaná cena balení.
+<b>Cena/J</b> - jednotková cena. U čajů "na váhu" je to cena za 100 g, u čajů "na kusy" je to cena za 1 ks.
+U MO čajů se liší jednotková cena za 50 g a za 100 g.
 </p>
 <p class="notesPara">
-<b>MJ</b> - počet množstevních jednotek. U čajů prodávaných na váhu je to počet "100 g". U čajů prodávaných na kusy je to počet kusů.
+<b>MJ</b> - počet množstevních jednotek. U čajů "na váhu" je to počet "100 g", u čajů "na kusy" je to počet kusů.
 </p>
 <p class="notesPara">
-<b>Balné</b> - u VO čajů se platí balné, což je cena za naporcování celkového objemu čaje do pytlíků
-pro jednotlivé lidi - v praxi to může být cokoliv od 0 do 48 Kč, nejčastěji je to 15 Kč.
-Koho by zajímaly podrobnosti, dejte vědět, je to na delší popis.
-Informace o balném jsou také ve VO obchodních podmínkách obchodu: <a href="http://www.caj.cz/index.php?page=obchodni-podminky-vo">http://www.caj.cz/index.php?page=obchodni-podminky-vo</a>. V kolonce balného je také započítaná cena 10 Kč za položku objednávky pro mně, předem děkuji ;-)
+<b>Balné</b> - u VO čajů se platí balné, což je cena za naporcování celého objemu do pytlíků.
+Může být 0 až 48 Kč, nejčastěji 15 Kč. Podrobnosti ve <a href="https://www.caj.cz/velkoobchod">VO podmínkách obchodu</a>.
+V kolonce <i>balné</i> s dovolením připočítávám ještě 10 Kč za jeden druh čaje pro mně, <i>předem díky</i> ;-)
 </p>
 <p class="notesPara">
 <b>Celkem</b> - Výsledná cena za položku objednávky (= jednotková cena * MJ + balné).

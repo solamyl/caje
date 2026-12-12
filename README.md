@@ -62,7 +62,21 @@ protože obsahují jména a platby kupujících.
 |---|---|
 | `billing-output.html` | vyúčtování pro každého kupujícího (šablona `billing-template.html`), sekce oddělené `-----` |
 | `mo-labels-output.txt` | štítky na MO balíčky (šablona `mo-labels-template.txt`) |
-| standardní výstup | průběh zpracování, chyby a varování, celkové součty |
+| standardní výstup | průběh zpracování, chyby a varování, celkové součty (i po zaokrouhlení) |
+
+## Zaokrouhlení
+
+- Výsledná cena za kupujícího se zaokrouhluje na **celé desetikoruny
+  dolů** (`billing.py`, funkce `sumOrders`, klíč `totalPriceRounded`).
+  Zakomentované jsou tam i varianty „na koruny postaru“ a „na koruny
+  dolů“. Zaokrouhlená cena má smysl jen za celého kupujícího, ne zvlášť
+  za jeho VO a MO část.
+- Celkové součty na konci výpisu `billing.py` a `reports.py` uvádějí
+  i prodejní cenu po zaokrouhlení, tj. kolik se od kupujících skutečně
+  vybere.
+- MO ceníková cena malých balíčků (pod 100 g) se zaokrouhluje na celé
+  Kč postaru, půlka nahoru, stejně jako v čajovně (`buyprice.roundHalfUp`;
+  Python 3 `round()` zaokrouhluje půlku k sudému číslu).
 
 ## Variabilní symbol a QR platba
 

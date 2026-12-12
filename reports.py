@@ -147,13 +147,20 @@ if __name__ == "__main__":
         print("%s: Celkova prodejni cena: %.2f Kc" % (i.upper(), stats[i]["totalPrice"]))
         totalPrice = totalPrice + stats[i]["totalPrice"]
         print("-----")
+    # soucet zaokrouhlenych cen jednotlivych lidi = kolik se skutecne vybere
+    totalPriceRounded = 0.0
+    for n in buyerkeys:
+        totalPriceRounded = totalPriceRounded + buyers[n]["total"]["totalPriceRounded"]
+
     print("Pocet nakupujicich: %s" % (len(buyerkeys), ))
     print("Celkova vaha caju: %s kg" % (str(weight / 1000.0), ))
     print("Celkova hodnota v cenikovych cenach: %.2f Kc" % (listPrice, ))
     print("Sleva z cenikovych cen: %.2f Kc (%.1f%%)" % (listPrice - buyPrice, 100.0 * (listPrice - buyPrice) / listPrice, ))
     print("Celkova kupni cena po sleve: %.2f Kc" % (buyPrice, ))
     print("Celkova prodejni cena: %.2f Kc" % (totalPrice, ))
+    print("Celkova prodejni cena po zaokrouhleni: %.2f Kc (zaokrouhleni %.2f Kc)" % (totalPriceRounded, totalPriceRounded - totalPrice, ))
     print("Rozdil nakup-prodej: %.2f Kc" % (totalPrice - buyPrice, ))
+    print("Rozdil nakup-prodej po zaokrouhleni: %.2f Kc (zaokrouhleni %.2f Kc)" % (totalPriceRounded - buyPrice, totalPriceRounded - totalPrice))
     print("")
 
 # end.

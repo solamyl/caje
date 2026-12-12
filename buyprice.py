@@ -14,7 +14,20 @@ import decimal
 #
 def roundHalfUp(x):
 
-    return float(decimal.Decimal(repr(x)).quantize(decimal.Decimal("1"), rounding=decimal.ROUND_HALF_UP))
+    # 1) nejdriv zaokrouhlit na halere
+    # ceny jsou soucty float cisel (balne rozpocitane podle vahy, 10 Kc / n, ...)
+    # a soucet, ktery ma byt presne na pulce, muze vyjit tesne pod ni,
+    # napr. 3339.499999999999 misto 3339.5 => bez tohoto kroku by se zaokrouhlilo dolu
+    x = round(x, 2)
+
+    # 2) prevest na Decimal pres text (repr), aby se nepretahla nepresnost float cisla
+    # (Decimal(0.1) primo z floatu je 0.1000000000000000055..., Decimal("0.1") je presne 0.1)
+    d = decimal.Decimal(repr(x))
+
+    # 3) zaokrouhlit na cele Kc, pulka vzdy nahoru
+    d = d.quantize(decimal.Decimal("1"), rounding=decimal.ROUND_HALF_UP)
+
+    return float(d)
 
 
 #

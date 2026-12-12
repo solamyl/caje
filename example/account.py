@@ -7,4 +7,4 @@
 
 # číslo účtu a kód banky
 accountNumber = "1000000000"
-bankCodge = "0100"
+bankCode = "0100"

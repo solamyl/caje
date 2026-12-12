@@ -114,11 +114,11 @@ def sumOrders(orders):
         # zaokrouhleni
         for x in ("vo", "mo", "total"):
             # klasicke zaokrouhleni na cele koruny
-            #res[x]["totalPriceRounded"] = round(res[x]["totalPrice"], 0)
+            #res[x]["totalPriceRounded"] = buyprice.roundHalfUp(res[x]["totalPrice"])
             # na cele koruny dolu
-            res[x]["totalPriceRounded"] = math.floor(res[x]["totalPrice"])
-            # na cele desetikoruny dolu
-            #res[x]["totalPriceRounded"] = math.floor(res[x]["totalPrice"] / 10.0) * 10
+            #res[x]["totalPriceRounded"] = math.floor(round(res[x]["totalPrice"], 2))
+            # na cele desetikoruny dolu (round(x,2) nejdriv na 2 desetinna mista až a pak na cele koruny - obrana proti číslům na zlomu)
+            res[x]["totalPriceRounded"] = math.floor(round(res[x]["totalPrice"], 2) / 10.0) * 10
         
         result[n] = res
 
@@ -378,13 +378,21 @@ if __name__ == "__main__":
         print("%s: Celkova prodejni cena: %.2f Kc" % (i.upper(), stats[i]["totalPrice"]))
         totalPrice = totalPrice + stats[i]["totalPrice"]
         print("-----")
+    # soucet zaokrouhlenych cen jednotlivych lidi = kolik se skutecne vybere
+    # neni v predeslych souctech, protoze se agreguje podle jednotlivych lidi a jejich zaokrouhlenych cen. nesouvisi s balicky
+    totalPriceRounded = 0.0
+    for n in buyerkeys:
+        totalPriceRounded = totalPriceRounded + buyers[n]["total"]["totalPriceRounded"]
+
     print("Pocet nakupujicich: %s" % (len(buyerkeys), ))
     print("Celkova vaha caju: %s kg" % (str(weight / 1000.0), ))
     print("Celkova hodnota v cenikovych cenach: %.2f Kc" % (listPrice, ))
     print("Sleva z cenikovych cen: %.2f Kc (%.1f%%)" % (listPrice - buyPrice, 100.0 * (listPrice - buyPrice) / listPrice, ))
     print("Celkova kupni cena po sleve: %.2f Kc" % (buyPrice, ))
     print("Celkova prodejni cena: %.2f Kc" % (totalPrice, ))
+    print("Celkova prodejni cena po zaokrouhleni: %.2f Kc (zaokrouhleni %.2f Kc)" % (totalPriceRounded, totalPriceRounded - totalPrice, ))
     print("Rozdil nakup-prodej: %.2f Kc" % (totalPrice - buyPrice, ))
+    print("Rozdil nakup-prodej po zaokrouhleni: %.2f Kc (zaokrouhleni %.2f Kc)" % (totalPriceRounded - buyPrice, totalPriceRounded - totalPrice))
     print("")
 
 # end.
