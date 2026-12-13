@@ -86,7 +86,7 @@ if __name__ == "__main__":
         b = buyers[n]
 
         # nezkracovat variabilni symbol
-        # print("%s (%s):  %sg,  %d Kč" % (n, str(b["varSymbol"])[4:], str(b["total"]["weight"]), b["total"]["totalPriceRounded"]))
+        # print("%s (%s):  %sg,  %d Kč" % (n, str(b["varSymbol"])[:6], str(b["total"]["weight"]), b["total"]["totalPriceRounded"]))
         print("%s (%s):  %sg,  %d Kč" % (n, str(b["varSymbol"]), str(b["total"]["weight"]), b["total"]["totalPriceRounded"]))
         print()
 

@@ -8,3 +8,6 @@
 # číslo účtu a kód banky
 accountNumber = "1000000000"
 bankCode = "0100"
+
+# konstantní symbol pro QR platbu (prázdný "" = QR bez konstantního symbolu)
+constSymbol = "558"

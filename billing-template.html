@@ -94,8 +94,8 @@ Celková váha čajů: <b>{{total.weight / 1000.0}} kg</b>
 </td>
 
 <td class="hiddenCell">
-	<!-- <img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=true&amp;branding=false&amp;size=150" /> -->
-<img width=208 height=208 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK&amp;ks=558&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=false&amp;branding=true&amp;size=360" />
+	<!-- <img width=200 height=200 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK{% if constSymbol %}&amp;ks={{constSymbol}}{% endif %}&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=true&amp;branding=false&amp;size=150" /> -->
+<img width=208 height=208 src="http://api.paylibo.com/paylibo/generator/czech/image?accountNumber={{accountNumber}}&amp;bankCode={{bankCode}}&amp;amount={{"%.2f"|format(total.totalPriceRounded)}}&amp;currency=CZK{% if constSymbol %}&amp;ks={{constSymbol}}{% endif %}&amp;vs={{varSymbol}}&amp;message={{nameAscii|urlencode}}&amp;compress=false&amp;branding=true&amp;size=360" />
 </td>
 </tr></table>
 

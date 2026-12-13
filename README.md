@@ -18,7 +18,7 @@ Vzor je v `example/account.py`:
 
 ```sh
 cp example/account.py .
-# v account.py vyplnit accountNumber a bankCode
+# v account.py vyplnit accountNumber, bankCode a případně constSymbol (konstantní symbol pro QR)
 ```
 
 Bez `account.py` skončí `billing.py` chybou.
@@ -80,8 +80,11 @@ protože obsahují jména a platby kupujících.
 
 ## Variabilní symbol a QR platba
 
-Variabilní symbol má 10 číslic: `RRMM` (rok a měsíc **spuštění**
-`billing.py`) + 6 číslic z kontrolního součtu CRC32 jména kupujícího.
+Variabilní symbol má 10 číslic: 6 číslic z kontrolního součtu CRC32 jména
+kupujícího (`100000 + crc % 900000`, tedy 100000–999999, aby VS nikdy
+nezačínal nulou – banka by ji ve výpisu mohla vynechat) + `RRMM` (rok a měsíc
+**spuštění** `billing.py`). Část kupujícího je první, protože je důležitější
+(podle ní se platba pozná).
 Jméno se bere bez distribučního uzlu (část před první ` - `), takže
 přesun kupujícího do jiného uzlu VS nezmění:
 `1PK2 - Jan Novák` i `Brno - Jan Novák` → VS ze `Jan Novák`.
@@ -97,6 +100,6 @@ písmena a chybně mění `ý` na `U`.
 ## Nastavení
 
 - `config.py` – velikosti malých a velkých pytlíků pro jednotlivé čaje, cena pytlíků, balné
-- `account.py` – číslo účtu a kód banky (necommituje se, vzor v `example/account.py`)
+- `account.py` – číslo účtu, kód banky a konstantní symbol pro QR (necommituje se, vzor v `example/account.py`)
 - `billing-template.html` – vzhled vyúčtování a QR platba (číslo účtu dosazuje z `account.py`)
 - `itemkey.py` – normalizace kódů čajů (různé zápisy stejného kódu)

@@ -11,12 +11,14 @@ import unicodedata
 
 #
 # vytvoreni variabilniho symbolu pro kazdeho cloveka
+# nejdriv 6 cislic z CRC32 jmena (cast kupujiciho je dulezitejsi), pak RRMM spusteni
+# cast ze jmena je 100000-999999, aby VS nezacinal nulou (banka by ji mohla zahodit)
 #
 def varSymbol(name):
     
     today = datetime.date.today()
     crc = binascii.crc32(name.encode("utf-8")) & 0xffffffff
-    vs = "%02d%02d%06d" % (today.year % 100, today.month, crc % 1000000)
+    vs = "%06d%02d%02d" % (100000 + crc % 900000, today.year % 100, today.month)
     return vs
 
 
@@ -149,7 +151,12 @@ def renderOutput(buyers, template):
     fd.close()
 
     # hodnoty spolecne pro vsechny kupujici
-    templ.globals.update(accountNumber=account.accountNumber, bankCode=account.bankCode)
+    # konstantni symbol pro QR platbu (prazdny = v QR nebude)
+    constSymbol = getattr(account, "constSymbol", "")
+    if not constSymbol:
+        print("VAROVÁNÍ: v account.py chybí constSymbol, QR platba bude bez konstantního symbolu.", file=sys.stderr)
+    templ.globals.update(accountNumber=account.accountNumber, bankCode=account.bankCode,
+                         constSymbol=constSymbol)
 
     # projed vsechny lidi {jmeno: [{objednavka1}, ...], ...}
     buyerkeys = list(buyers.keys())
