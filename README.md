@@ -44,7 +44,8 @@ Soubor může být i symlink, např. na export objednávky v `/mnt/c/Temp/`.
 |---|---|---|
 | `vo-cenik*.txt` | velkoobchodní ceník | UTF-8 text převedený z PDF, řádek = `kód popis jednotka cena Kč`, jednotka `ks`, `kg` nebo `bal` |
 | `mo-cenik*.txt` | maloobchodní ceník | stejný formát jako VO ceník |
-| `objednav*.txt` | objednávka všech kupujících | export z Excelu jako text oddělený tabulátory, kódování windows-1250; první řádek je záhlaví se sloupci `#`, `kdo`, `co`, `popis`, `pozn.`, `kolik` (povinné jsou `kdo`, `co` a `kolik`) |
+| `objednav*.xlsx` | objednávka všech kupujících | soubor z Excelu, čte se první list; první řádek je záhlaví se sloupci `#`, `kdo`, `co`, `popis`, `pozn.`, `kolik` (povinné jsou `kdo`, `co` a `kolik`) |
+| `objednav*.txt` | objednávka, když chybí xlsx | export z Excelu jako text oddělený tabulátory, kódování windows-1250, stejné sloupce; když je ve složce i xlsx, použije se xlsx |
 
 Složky nákupů (`YYYYMMDD/`), symlink `current` a vygenerované výstupy
 jsou v `.gitignore`, protože obsahují jména a platby kupujících.
@@ -140,8 +141,6 @@ ve VO ceníku. Ceníky nemění.
 
 ## TODO
 
-- **Načítat objednávku rovnou z xlsx** – bez ručního převodu do
-  `objednavka.txt` (např. knihovna openpyxl, v Ubuntu `apt install python3-openpyxl`).
 - **Vyúčtování po kupujících** – `billing-output.html` je teď víc HTML
   dokumentů slepených za sebou; lépe jeden soubor na kupujícího a přehled
   `index.html`, nebo aspoň jeden platný dokument se sekcemi.
@@ -166,4 +165,7 @@ ve VO ceníku. Ceníky nemění.
   po položkách z `buyprice.py` s fakturami čajovny (VO a MO doklad
   `ZAK…FINAL.pdf`) a najít případné rozdíly (zaokrouhlení, slevy, balné,
   sáčky).
+- **Ve vyúčtování ukázat původní text u čajů, které nejsou** – u čajů,
+  které nejsou k dispozici, vypsat původní text z objednávky (kód, popis,
+  množství), aby bylo vidět, co konkrétně kupující chtěl.
 - Po úpravách aktualizovat README.

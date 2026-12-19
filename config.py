@@ -121,10 +121,11 @@ purchaseLink = "current"
 
 # vstupni soubory ve slozce nakupu se hledaji podle prefixu, bez ohledu na diakritiku
 # a velka/mala pismena (napr. "objednávka čajů - podzim 2026.txt"); musi byt prave jeden
+# seznam vzoru = poradi priority: objednavka z xlsx, jen kdyz xlsx neni, tak txt export
 inputFiles = {
     "vo": "vo-cenik*.txt",
     "mo": "mo-cenik*.txt",
-    "objednavka": "objednav*.txt",
+    "objednavka": ["objednav*.xlsx", "objednav*.txt"],
 }
 
 

@@ -3,6 +3,7 @@
 #
 
 import itemkey
+import util
 
 
 #
@@ -17,30 +18,43 @@ def stripQuotes(s):
 
 
 #
-# nacti objednavku - export z excelu / tab separated values
+# nacti radky objednavky jako tabulku stringu (seznam radku, radek = seznam bunek)
+# .xlsx: prvni list primo ze souboru excelu (util.readXlsxRows)
+# jinak: export z excelu jako text oddeleny tabulatory, kodovani windows-1250
+# rows[0] je prvni radek souboru (zahlavi)
+# v bunkach jsou pevne mezery nahrazene obycejnymi a vic mezer za sebou jednou (util.normalizeSpaces)
+#
+def readRows(fileName):
+
+    if fileName.lower().endswith(".xlsx"):
+        rows = util.readXlsxRows(fileName)
+    else:
+        fd = open(fileName, "r", encoding="windows-1250")
+        text = fd.read()
+        fd.close()
+        rows = [line.split("\t") for line in text.splitlines()]
+
+    return [[util.normalizeSpaces(cell) for cell in row] for row in rows]
+
+
+#
+# nacti objednavku - xlsx nebo export z excelu / tab separated values
 # vraci dict: { name:[ {order1}, {order2}, ... ], ... }
 #
 def readOrders(fileName):
 
     orders = {}
 
-    fd = open(fileName, "r", encoding="windows-1250")
-    text = fd.read()
-    fd.close()
-
     columnIndex = {}
     ln = 0
-    for line in text.splitlines():
+    for t in readRows(fileName):
 
         ln = ln + 1
-        #line = str(line, "windows-1250") #konverze CP přesunutá do otevírání souboru
-        #line = str(line)
-        #line = unicode(line, "utf-8")
+        line = "\t".join(t) # cely radek do chybovych hlasek
 
         # #       kdo     co      popis   pozn.   kolik
         # 231     patrik.modesto  211     211 - Formosa Special MI XIANG Wild Black Tea - 120g    4 ks
         # 276     jan.sechovec    707 000 342     707 000342 - Le Touareg - 100g  100
-        t = line.split("\t")
         #print(t)
 
         # prvni radek je zahlavi - zkontroluj pozice sloupcu
@@ -106,17 +120,13 @@ def readOrders(fileName):
 
         # preparsuj cislo produktu
         t = itemTxt.split(" ")
-        item = t[0]
         try:
             int(t[0]) #zkus jestli je to cislo
         except:
             print("ERR: kod caje neni cislo (%s, line %d): >>>%s<<<" % (fileName, ln, itemTxt))
             continue #preskoc
-        if len(t) > 1:
-            #item = item + " "
-            #for i in t[1:]:
-            #    item = item + i
-            item = itemkey.makeItemKey(itemTxt) #proč jsem nepoužil dřív?
+        # normalizuj kod vzdy, i bez mezer (cislo z xlsx 707000341 => 707-341)
+        item = itemkey.makeItemKey(itemTxt)
 	#print "itemKey>>", item
 
         # preparsuj pozadovane mnozstvi

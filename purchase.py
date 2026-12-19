@@ -13,6 +13,7 @@
 #
 # vstupni soubory se ve slozce hledaji podle prefixu (config.inputFiles, napr. vo-cenik*.txt),
 # bez ohledu na diakritiku a velka/mala pismena; zadny nebo vic vyhovujicich souboru = chyba
+# objednavka: kdyz je ve slozce xlsx i txt, pouzije se xlsx
 #
 
 import argparse
@@ -99,23 +100,36 @@ def getDate(path, source=None):
 #
 # najdi vstupni soubor ve slozce nakupu podle prefixu z config.inputFiles
 # kind: "vo", "mo" nebo "objednavka"
+# vzor je string nebo seznam vzoru podle priority - pouzije se prvni vzor, ktery neco najde
 # required=False: kdyz soubor chybi, vrat None (vic vyhovujicich souboru je chyba vzdy)
 # vraci cestu k souboru, pri chybe ukonci program
 #
 def findFile(path, kind, required=True):
 
-    pattern = config.inputFiles[kind]
-    found = []
+    patterns = config.inputFiles[kind]
+    if isinstance(patterns, str):
+        patterns = [patterns]
+
+    names = []
     for name in sorted(os.listdir(path)):
-        if os.path.isdir(os.path.join(path, name)):
-            continue
-        if fnmatch.fnmatchcase(util.removeDiacritics(name).lower(), pattern.lower()):
-            found.append(name)
+        if not os.path.isdir(os.path.join(path, name)):
+            names.append(name)
+
+    found = []
+    ignored = [] # soubory podle vzoru s nizsi prioritou
+    for p in patterns:
+        match = [name for name in names
+                if fnmatch.fnmatchcase(util.removeDiacritics(name).lower(), p.lower())]
+        if len(found) > 0:
+            ignored.extend(match)
+        elif len(match) > 0:
+            found = match
+            pattern = p
 
     if len(found) == 0:
         if not required:
             return None
-        sys.exit("ERR: ve slozce %s chybi %s" % (path, pattern))
+        sys.exit("ERR: ve slozce %s chybi %s" % (path, " i ".join(patterns)))
     if len(found) > 1:
         sys.exit("ERR: ve slozce %s je vic souboru %s:\n%s\n     nech tam jen jeden"
                 % (path, pattern, "\n".join("     " + f for f in found)))
@@ -131,6 +145,8 @@ def findFile(path, kind, required=True):
 
     #print("  %-12s %s" % (fileLabels[kind], found[0]))
     print("%s %s" % (fileLabels[kind], found[0]))
+    for name in ignored:
+        print("    (nepouzito: %s, prednost ma %s)" % (name, pattern))
     return fileName
 
 

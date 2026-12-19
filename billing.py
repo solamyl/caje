@@ -303,7 +303,7 @@ if __name__ == "__main__":
 
 
     print("Vystupy zapsany do %s: billing-output.html, mo-labels-output.txt" % d)
-    print("-----\n")
+    print()
 
     stats = {}
     for i in ("vo", "mo"):

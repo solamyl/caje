@@ -57,7 +57,7 @@ def matchOrders(orders, priceListVO, priceListMO):
                    # zkus gramy prepocitat na ks
                    if (o["quantity"] % priceListVO[ik]["unitWeight"]) == 0:
                        # povedlo se
-                       o["quantity"] = o["quantity"] / priceListVO[ik]["unitWeight"]
+                       o["quantity"] = o["quantity"] // priceListVO[ik]["unitWeight"] # cele cislo: // (v pythonu 3 da / vzdy float, 50 / 50 = 1.0)
                        o["unit"] = priceListVO[ik]["unit"]
                    else:
                        print("\nWARN: nedokazu zkonvertovat mnozstvi gramy => kusy\n" \
