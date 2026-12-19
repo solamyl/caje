@@ -56,7 +56,7 @@ jsou v `.gitignore`, protože obsahují jména a platby kupujících.
 ./billing.py > current/billing.txt   # celé zpracování a vyúčtování
 ./reports.py > current/reports.txt   # přehledy pro objednávku v čajovně
 ./matchorders.py                     # co jde do VO, co do MO a kolik chybí do VO
-./pricecheck.py                      # kontrola MO ceníku podle webu čajovny (viz níže)
+tools/check_cenik.py                 # kontrola MO ceníku podle webu čajovny (viz níže)
 ```
 
 `billing.py` postupně spustí celý řetězec (složku nákupu a vstupní
@@ -116,9 +116,26 @@ zůstává) a v odkazu je zakódované filtrem `urlencode`. Používá se
 `compress=false`, protože kompaktní formát paylibo převádí na velká
 písmena a chybně mění `ý` na `U`.
 
-## Kontrola MO ceníku podle webu
+## Pomocné nástroje k ceníkům (`tools/`)
 
-`pricecheck.py` stáhne aktuální MO ceník z webu čajovny
+Samostatné skripty mimo řetězec vyúčtování. `tools/check_cenik.py`
+se spouští z rootu repa (moduly repa načítá o složku výš).
+
+### Převod ceníku z PDF
+
+Text ceníku převedený z PDF (`vo-cenik-YYYYMMDD.txt`, `mo-…`) opraví
+`fix_cenik.py` (spojí rozlomené řádky, odstraní poznámky a duplicity)
+a `sort_cenik.py` z něj nechá jen položky ceníku seřazené podle kódu.
+Výsledek se ručně zkontroluje a uloží jako ceník nákupu.
+
+```sh
+tools/fix_cenik.py vo-cenik-20261023.txt vo-cenik-20261023-OPRAVENO.txt
+tools/sort_cenik.py vo-cenik-20261023-OPRAVENO.txt vo-cenik-20261023-SERAZENO.txt
+```
+
+### Kontrola MO ceníku podle webu
+
+`tools/check_cenik.py` stáhne aktuální MO ceník z webu čajovny
 (`https://www.caj.cz/pricelist-export/csv`) a vypíše rozdíly proti
 MO ceníku nákupu: změny cen, jiný název pod stejným kódem (možná jiný čaj)
 a položky, které jsou jen na webu nebo jen v uloženém ceníku. U změněné
@@ -126,8 +143,8 @@ ceny odhadne novou VO cenu podle jiných položek se stejnou MO cenou
 ve VO ceníku. Ceníky nemění.
 
 ```sh
-./pricecheck.py --jen-ceny       # jen změny cen a názvů
-./pricecheck.py --uloz           # stažené csv navíc uloží do složky nákupu
+tools/check_cenik.py --jen-ceny  # jen změny cen a názvů
+tools/check_cenik.py --uloz      # stažené csv navíc uloží do složky nákupu
 ```
 
 ## Nastavení
@@ -155,10 +172,10 @@ ve VO ceníku. Ceníky nemění.
   `largeBagPrice`, `smallBagMaxContent`, `largeBagMaxContent` →
   `smallPackage…`/`largePackage…`; zvážit i klíč `"bagPrice"` a proměnnou
   `bags` v `buyprice.py` a `sellprice.py` (ne `packages` – to je modul).
-- **Přidat do repa i pomocné skripty z Windows** – převod ceníků z PDF
-  (`fix_cenik.py`, `sort_cenik.py`) a skripty k rozesílání a kontrole
-  (`vyuctovani_mail.py`, `kontrola_dokladu.py`, `vyprodano_docx.py`,
-  `reports_na_kopii.sh`, sestavení adresáře kupujících). Repo je veřejné:
+- **Přidat do repa i další pomocné skripty z Windows** – skripty
+  k rozesílání a kontrole (`vyuctovani_mail.py`, `kontrola_dokladu.py`,
+  `vyprodano_docx.py`, `reports_na_kopii.sh`, sestavení adresáře
+  kupujících). Repo je veřejné:
   předtím z nich odstranit osobní údaje (adresy, jména, číslo účtu)
   a cesty specifické pro Windows.
 - **Zkontrolovat výpočet nákupních cen proti faktuře** – porovnat ceny
@@ -168,4 +185,7 @@ ve VO ceníku. Ceníky nemění.
 - **Ve vyúčtování ukázat původní text u čajů, které nejsou** – u čajů,
   které nejsou k dispozici, vypsat původní text z objednávky (kód, popis,
   množství), aby bylo vidět, co konkrétně kupující chtěl.
+- **Rozlišovat velká balení v ceníku** – u extra velkých množství
+  (např. někdo kupuje 10 kg maté) rozlišovat položky ceníku podle
+  balení (1 kg), (5 kg) apod.
 - Po úpravách aktualizovat README.

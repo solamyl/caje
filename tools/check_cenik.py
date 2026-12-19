@@ -3,15 +3,15 @@
 #
 # porovnani ulozeneho MO ceniku (mo-cenik*.txt ve slozce nakupu) s aktualnim MO cenikem z webu caj.cz
 #
-# pouziti:
-#   ./pricecheck.py                     stahne cenik z webu a vypise rozdily proti cenikum nakupu (symlink current)
-#   ./pricecheck.py --nakup 20261023    porovna s ceniky jineho nakupu
-#   ./pricecheck.py --csv cenik.csv     porovna s drive stazenym csv (nic nestahuje)
-#   ./pricecheck.py --uloz              stazene csv navic ulozi do slozky nakupu
-#   ./pricecheck.py --uloz CESTA        ... nebo do zadane slozky ci souboru
-#   ./pricecheck.py --cenik jiny.txt    porovna s jinym ulozenym MO cenikem
-#   ./pricecheck.py --jen-ceny          vypise jen zmeny cen a nazvu (bez novych a chybejicich polozek)
-#   ./pricecheck.py --vo-cenik jiny.txt pro odhad VO ceny pouzij jiny ulozeny VO cenik
+# pouziti (z rootu repa, slozka nakupu se hleda relativne k aktualni slozce):
+#   tools/check_cenik.py                     stahne cenik z webu a vypise rozdily proti cenikum nakupu (symlink current)
+#   tools/check_cenik.py --nakup 20261023    porovna s ceniky jineho nakupu
+#   tools/check_cenik.py --csv cenik.csv     porovna s drive stazenym csv (nic nestahuje)
+#   tools/check_cenik.py --uloz              stazene csv navic ulozi do slozky nakupu
+#   tools/check_cenik.py --uloz CESTA        ... nebo do zadane slozky ci souboru
+#   tools/check_cenik.py --cenik jiny.txt    porovna s jinym ulozenym MO cenikem
+#   tools/check_cenik.py --jen-ceny          vypise jen zmeny cen a nazvu (bez novych a chybejicich polozek)
+#   tools/check_cenik.py --vo-cenik jiny.txt pro odhad VO ceny pouzij jiny ulozeny VO cenik
 #
 # u kazde polozky se porovnava i nazev: jiny nazev pod stejnym kodem muze znamenat jiny caj
 # (jina sklizen, oblast, BIO ...) - vypise se v samostatne sekci, i kdyz cena zustala stejna
@@ -41,6 +41,9 @@ import os
 import re
 import sys
 import urllib.request
+
+# moduly repa (config, pricelist, ...) jsou o slozku vys, v rootu repa
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 import config
 import itemkey
@@ -459,7 +462,7 @@ if __name__ == "__main__":
     m = re.search(r"Vygenerováno:\s*([0-9.]+)", header)
     generated = (" (vygenerováno %s)" % m.group(1)) if m else ""
 
-    print("web export MO CSV: %s%s, %d položek" % (source, generated, len(webList)))
+    print("web CSV: %s%s, %d položek" % (source, generated, len(webList)))
     print("uložený MO ceník TXT: %s, %d položek" % (os.path.realpath(moFile), len(savedList)))
 
     # VO cenik pro odhad novych VO cen (kdyz neni, porovnani probehne bez odhadu)
