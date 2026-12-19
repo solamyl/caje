@@ -7,13 +7,14 @@
 /[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]/
 
 # vygenerovane vystupy s osobnimi udaji (jmena, platby)
-billing-output.html
-billing-output.md
-mo-labels-output.txt
-mo-labels-out1
+billing-out*
+mo-labels-out*
 
 # osobni udaje (cislo uctu), vzor je v example/account.py
 /account.py
+
+# symlink na slozku aktualniho nakupu (current -> YYYYMMDD)
+/current
 
 # python cache
 __pycache__/

@@ -67,21 +67,15 @@ def estimatePackages(items):
 
 
 
-import pricelist
-import orders
+import purchase
 import matchorders
 
 
 # test
 if __name__ == "__main__":
 
-    print("\n============================== nacitani ceniku ====================================")
-    priceListVO = pricelist.readPriceList("vo-cenik.txt")
-    priceListMO = pricelist.readPriceList("mo-cenik.txt")
-    pricelist.fillMissingItems(priceListVO, priceListMO)
-
-    print("\n============================== nacitani objednavek ====================================")
-    orders = orders.readOrders("objednavka.txt")
+    d = purchase.getDirFromArgs("Rozdělení čajů nákupu do pytlíků.")
+    priceListVO, priceListMO, orders = purchase.loadInputs(d)
 
     print("\n============================== zpracovani objednavek ====================================")
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)

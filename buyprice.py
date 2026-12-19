@@ -5,29 +5,8 @@
 import config
 import itemkey
 import packages
-import decimal
-
-
-#
-# zaokrouhleni na cele Kc postaru (0.5 nahoru), jako Python 2 a cajovna
-# (python3 round() zaokrouhluje 0.5 k sudemu cislu: 178.5 => 178)
-#
-def roundHalfUp(x):
-
-    # 1) nejdriv zaokrouhlit na halere
-    # ceny jsou soucty float cisel (balne rozpocitane podle vahy, 10 Kc / n, ...)
-    # a soucet, ktery ma byt presne na pulce, muze vyjit tesne pod ni,
-    # napr. 3339.499999999999 misto 3339.5 => bez tohoto kroku by se zaokrouhlilo dolu
-    x = round(x, 2)
-
-    # 2) prevest na Decimal pres text (repr), aby se nepretahla nepresnost float cisla
-    # (Decimal(0.1) primo z floatu je 0.1000000000000000055..., Decimal("0.1") je presne 0.1)
-    d = decimal.Decimal(repr(x))
-
-    # 3) zaokrouhlit na cele Kc, pulka vzdy nahoru
-    d = d.quantize(decimal.Decimal("1"), rounding=decimal.ROUND_HALF_UP)
-
-    return float(d)
+import pricelist
+import util
 
 
 #
@@ -180,8 +159,6 @@ def calculateBuyPrices(items):
             else:
                 o["wsLevel"] = 0 #neni k dispozici VO cenik
             #print "O, buyerQuantity, wsLevel:", o, buyerQuantity, wsLevel
-            if ik == "601":
-                print(f"O: {o}, buyerQuantity: {buyerQuantity}, wsLevel: {o['wsLevel']}")
 
             # projed vsechny balicky caje v kazde objednavce
             for p in o["packages"]:
@@ -254,10 +231,10 @@ def calculateBuyPrices(items):
                             if o["quantity"] < 50: #jsme v modu units="g"
                                 # (test<50g) 10g baleni ma 20 Kc fee, ale to nepouzivame
                                 # listprice zaokrouhlit na cele kc
-                                buy["listPrice"] = roundHalfUp(buy["listPrice"]) + 20.0
+                                buy["listPrice"] = util.roundHalfUp(buy["listPrice"]) + 20.0
                             elif o["quantity"] < 100:
                                 # (test<100g) 50g baleni ma navic 12 Kc fee a listprice zaokrouhlena na cele Kc
-                                buy["listPrice"] = roundHalfUp(buy["listPrice"]) + 12.0
+                                buy["listPrice"] = util.roundHalfUp(buy["listPrice"]) + 12.0
 
                     else:
                         # prodej na kusy
@@ -280,9 +257,9 @@ def calculateBuyPrices(items):
 
 
     # balne pridej jako tri extra polozky
-    # 999 00443 - plne balne < 1kg - 48 kc
-    # 999 00443 - polovicni balne - 24 kc
-    # 999 000498 - balne - sacek s polepkou - 15 kc
+    # config.packingFeeCode (999 00443) - plne balne < 1kg - 48 kc
+    # config.packingFeeCode (999 00443) - polovicni balne - 24 kc
+    # config.packageCode (999 000498) - balne - sacek s polepkou - 15 kc
     print("packingCount{(cena: počet),}:", packingCount)
 
     q1 = packingCount.get(config.packingPrice, 0)
@@ -292,7 +269,7 @@ def calculateBuyPrices(items):
     if q2 > 0 and config.packingPrice / 2.0 == config.smallBagPrice:
         q2 = 0
     if q1 > 0 or q2 > 0:
-        ik = itemkey.makeItemKey("999 00443")
+        ik = itemkey.makeItemKey(config.packingFeeCode)
         pl = pricelist.packingPriceList[ik]
         items[ik] = {
                 "wholesale": True,
@@ -351,7 +328,7 @@ def calculateBuyPrices(items):
 
     q1 = packingCount.get(config.smallBagPrice, 0)
     if q1 > 0:
-        ik = itemkey.makeItemKey("999 000498")
+        ik = itemkey.makeItemKey(config.packageCode)
         pl = pricelist.packingPriceList[ik]
         items[ik] = {
                 "wholesale": True,
@@ -427,23 +404,15 @@ def calculateBuyPrices(items):
 
 
 
-import pricelist
-import orders
 import matchorders
+import purchase
 
 
 # test
 if __name__ == "__main__":
 
-    print("\n============================== nacitani ceniku ====================================")
-    priceListVO = pricelist.readPriceList("vo-cenik.txt")
-    priceListVO.update(pricelist.packingPriceList)
-
-    priceListMO = pricelist.readPriceList("mo-cenik.txt")
-    pricelist.fillMissingItems(priceListVO, priceListMO)
-
-    print("\n============================== nacitani objednavek ====================================")
-    orders = orders.readOrders("objednavka.txt")
+    d = purchase.getDirFromArgs("Nákupní ceny čajů nákupu (VO/MO, slevy, balné).")
+    priceListVO, priceListMO, orders = purchase.loadInputs(d, withPacking=True)
 
     print("\n============================== zpracovani objednavek ====================================")
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)

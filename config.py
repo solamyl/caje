@@ -111,6 +111,22 @@ smallBagPrice = 15.0
 #largeBagPrice = packingPrice / 2
 largeBagPrice = 15.0 #zlevnene od listopad 2018
 
+# kody polozek balneho v ceniku cajovny (pricelist.packingPriceList, buyprice)
+packingFeeCode = "999 00443"   # balne < 1 kg (plne i polovicni)
+packageCode = "999 000498"     # balne - sacek s polepkou (balicek caje, cca 100 g)
+
+
+# slozka nakupu: symlink na slozku YYYYMMDD aktualniho nakupu (jiny nakup: parametr --nakup)
+purchaseLink = "current"
+
+# vstupni soubory ve slozce nakupu se hledaji podle prefixu, bez ohledu na diakritiku
+# a velka/mala pismena (napr. "objednávka čajů - podzim 2026.txt"); musi byt prave jeden
+inputFiles = {
+    "vo": "vo-cenik*.txt",
+    "mo": "mo-cenik*.txt",
+    "objednavka": "objednav*.txt",
+}
+
 
 # test
 if __name__ == "__main__":
@@ -120,5 +136,8 @@ if __name__ == "__main__":
     print(f"Plné balné: {packingPrice} Kč")
     print(f"Malý pytlík: {smallBagPrice} Kč")
     print(f"Velký pytlík: {largeBagPrice} Kč")
+    print(f"Kódy balného: {packingFeeCode}, balíček {packageCode}")
+    print(f"Symlink na složku nákupu: {purchaseLink}")
+    print(f"Vstupní soubory: {inputFiles}")
 
 # end.

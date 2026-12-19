@@ -164,8 +164,7 @@ def calculateSellPrices(items):
 
 
 
-import pricelist
-import orders
+import purchase
 import matchorders
 import packages
 import buyprice
@@ -174,15 +173,8 @@ import buyprice
 # test
 if __name__ == "__main__":
 
-    print("\n============================== nacitani ceniku ====================================")
-    priceListVO = pricelist.readPriceList("vo-cenik.txt")
-    priceListVO.update(pricelist.packingPriceList)
-
-    priceListMO = pricelist.readPriceList("mo-cenik.txt")
-    pricelist.fillMissingItems(priceListVO, priceListMO)
-
-    print("\n============================== nacitani objednavek ====================================")
-    orders = orders.readOrders("objednavka.txt")
+    d = purchase.getDirFromArgs("Prodejní ceny čajů nákupu pro kupující.")
+    priceListVO, priceListMO, orders = purchase.loadInputs(d, withPacking=True)
 
     print("\n============================== zpracovani objednavek ====================================")
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)

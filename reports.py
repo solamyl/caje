@@ -5,8 +5,7 @@
 import math
 
 
-import pricelist
-import orders
+import purchase
 import matchorders
 import packages
 import buyprice
@@ -17,15 +16,8 @@ import billing
 # test
 if __name__ == "__main__":
 
-    print("\n============================== nacitani ceniku ====================================")
-    priceListVO = pricelist.readPriceList("vo-cenik.txt")
-    priceListVO.update(pricelist.packingPriceList)
-
-    priceListMO = pricelist.readPriceList("mo-cenik.txt")
-    pricelist.fillMissingItems(priceListVO, priceListMO)
-
-    print("\n============================== nacitani objednavek ====================================")
-    orders = orders.readOrders("objednavka.txt")
+    d = purchase.getDirFromArgs("Přehledy nákupu pro objednávku v čajovně: čaje ve VO a MO, platby, distribuční uzly.")
+    priceListVO, priceListMO, orders = purchase.loadInputs(d, withPacking=True)
 
     print("\n============================== zpracovani objednavek ====================================")
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)
@@ -40,7 +32,7 @@ if __name__ == "__main__":
     sellprice.calculateSellPrices(items)
 
     print("\n============================== secteni objednavek kazdeho cloveka ====================================")
-    buyers = billing.sumOrders(orders)
+    buyers = billing.sumOrders(orders, purchase.getDate(d))
 
 
     print("\n============================== vypis vysledku ====================================")

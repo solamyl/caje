@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
 # číslo účtu pro platby, dosazuje se do vyúčtování (text i QR kód)
@@ -11,3 +12,12 @@ bankCode = "0100"
 
 # konstantní symbol pro QR platbu (prázdný "" = QR bez konstantního symbolu)
 constSymbol = "558"
+
+
+# test
+if __name__ == "__main__":
+
+    print(f"Číslo účtu: {accountNumber}/{bankCode}")
+    print(f"Konstantní symbol: {constSymbol or '(žádný)'}")
+
+# end.

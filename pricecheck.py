@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
-# porovnani ulozeneho MO ceniku (mo-cenik.txt) s aktualnim MO cenikem z webu caj.cz
+# porovnani ulozeneho MO ceniku (mo-cenik*.txt ve slozce nakupu) s aktualnim MO cenikem z webu caj.cz
 #
-# pouziti (spoustet ve slozce s mo-cenik.txt):
-#   ./pricecheck.py                     stahne cenik z webu a vypise rozdily
+# pouziti:
+#   ./pricecheck.py                     stahne cenik z webu a vypise rozdily proti cenikum nakupu (symlink current)
+#   ./pricecheck.py --nakup 20261023    porovna s ceniky jineho nakupu
 #   ./pricecheck.py --csv cenik.csv     porovna s drive stazenym csv (nic nestahuje)
-#   ./pricecheck.py --uloz 20261023     stazene csv navic ulozi do slozky (nebo do zadaneho souboru)
-#   ./pricecheck.py --cenik jiny.txt    porovna s jinym ulozenym MO cenikem nez mo-cenik.txt
+#   ./pricecheck.py --uloz              stazene csv navic ulozi do slozky nakupu
+#   ./pricecheck.py --uloz CESTA        ... nebo do zadane slozky ci souboru
+#   ./pricecheck.py --cenik jiny.txt    porovna s jinym ulozenym MO cenikem
 #   ./pricecheck.py --jen-ceny          vypise jen zmeny cen a nazvu (bez novych a chybejicich polozek)
-#   ./pricecheck.py --vo-cenik jiny.txt pro odhad VO ceny pouzij jiny ulozeny VO cenik nez vo-cenik.txt
+#   ./pricecheck.py --vo-cenik jiny.txt pro odhad VO ceny pouzij jiny ulozeny VO cenik
 #
 # u kazde polozky se porovnava i nazev: jiny nazev pod stejnym kodem muze znamenat jiny caj
 # (jina sklizen, oblast, BIO ...) - vypise se v samostatne sekci, i kdyz cena zustala stejna
@@ -40,9 +42,11 @@ import re
 import sys
 import urllib.request
 
-import buyprice
+import config
 import itemkey
 import pricelist
+import purchase
+import util
 
 
 CSV_URL = "https://www.caj.cz/pricelist-export/csv"
@@ -160,9 +164,9 @@ def readSavedPriceList(fileName):
 def packPrice(pricePerKg, variant):
 
     if variant == ("g", 100):
-        return buyprice.roundHalfUp(pricePerKg / 10.0)
+        return util.roundHalfUp(pricePerKg / 10.0)
     if variant == ("g", 50):
-        return buyprice.roundHalfUp(pricePerKg / 20.0) + 12.0
+        return util.roundHalfUp(pricePerKg / 20.0) + 12.0
     raise ValueError("neznamy prepocet ceny za kg na baleni %s" % str(variant))
 
 
@@ -407,12 +411,26 @@ def printDifferences(savedList, webList, onlyPrices, voList):
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Porovná uložený MO ceník s aktuálním MO ceníkem z webu caj.cz.")
-    parser.add_argument("--cenik", default="mo-cenik.txt", help="uložený MO ceník (výchozí mo-cenik.txt)")
-    parser.add_argument("--vo-cenik", default="vo-cenik.txt", help="uložený VO ceník pro odhad nových VO cen (výchozí vo-cenik.txt)")
+    purchase.addArgument(parser)
+    parser.add_argument("--cenik", help="uložený MO ceník (výchozí mo-cenik*.txt ve složce nákupu)")
+    parser.add_argument("--vo-cenik", help="uložený VO ceník pro odhad nových VO cen (výchozí vo-cenik*.txt ve složce nákupu)")
     parser.add_argument("--csv", help="místo stahování použij tento csv soubor z webu")
-    parser.add_argument("--uloz", metavar="CESTA", help="stažené csv ulož do této složky nebo souboru")
+    parser.add_argument("--uloz", metavar="CESTA", nargs="?", const="",
+            help="stažené csv ulož do složky nákupu, nebo do zadané složky či souboru")
     parser.add_argument("--jen-ceny", action="store_true", help="vypiš jen změny cen a názvů (bez nových a chybějících položek)")
     args = parser.parse_args()
+
+    # ceniky: zadane parametrem, jinak ze slozky nakupu (--nakup, jinak symlink current)
+    # slozka nakupu je nutna pro vychozi MO cenik a pro --uloz bez cesty;
+    # kdyz je zadany jen MO cenik, VO cenik se vezme ze slozky nakupu, jen kdyz nejaka je
+    d = None
+    needDir = args.cenik is None or args.uloz == "" or args.nakup is not None
+    if needDir or (args.vo_cenik is None and os.path.lexists(config.purchaseLink)):
+        d = purchase.getDir(args.nakup)
+    moFile = args.cenik if args.cenik is not None else purchase.findFile(d, "mo")
+    voFile = args.vo_cenik
+    if voFile is None and d is not None:
+        voFile = purchase.findFile(d, "vo", required=False)
 
     if args.csv:
         fd = open(args.csv, "rb")
@@ -423,8 +441,8 @@ if __name__ == "__main__":
         print("stahuji: %s ..." % CSV_URL)
         data, fileName = downloadCsv(CSV_URL)
         source = fileName
-        if args.uloz:
-            path = args.uloz
+        if args.uloz is not None:
+            path = args.uloz if args.uloz else d
             if os.path.isdir(path):
                 path = os.path.join(path, fileName)
             fd = open(path, "wb")
@@ -434,7 +452,7 @@ if __name__ == "__main__":
 
     text = data.decode("utf-8-sig")
     webList = readWebCsv(text)
-    savedList = readSavedPriceList(args.cenik)
+    savedList = readSavedPriceList(moFile)
 
     # prvni radka csv: "Ceník MO";"Vygenerováno: 18.12.2026";...
     header = text.splitlines()[0] if text else ""
@@ -442,15 +460,16 @@ if __name__ == "__main__":
     generated = (" (vygenerováno %s)" % m.group(1)) if m else ""
 
     print("web export MO CSV: %s%s, %d položek" % (source, generated, len(webList)))
-    print("uložený MO ceník TXT: %s, %d položek" % (os.path.realpath(args.cenik), len(savedList)))
+    print("uložený MO ceník TXT: %s, %d položek" % (os.path.realpath(moFile), len(savedList)))
 
     # VO cenik pro odhad novych VO cen (kdyz neni, porovnani probehne bez odhadu)
     voList = None
-    if os.path.exists(args.vo_cenik):
-        voList = readSavedPriceList(args.vo_cenik)
-        print("uložený VO ceník TXT: %s, %d položek" % (os.path.realpath(args.vo_cenik), len(voList)))
+    if voFile is not None and os.path.exists(voFile):
+        voList = readSavedPriceList(voFile)
+        print("uložený VO ceník TXT: %s, %d položek" % (os.path.realpath(voFile), len(voList)))
     else:
-        print("VAROVÁNÍ: VO ceník %s nenalezen, nová VO cena se nebude odhadovat" % args.vo_cenik)
+        print("VAROVÁNÍ: VO ceník %s nenalezen, nová VO cena se nebude odhadovat"
+                % (voFile if voFile is not None else config.inputFiles["vo"]))
 
     printDifferences(savedList, webList, args.jen_ceny, voList)
 

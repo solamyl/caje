@@ -23,29 +23,43 @@ cp example/account.py .
 
 Bez `account.py` skončí `billing.py` chybou.
 
-## Vstupní soubory
+## Složka nákupu a vstupní soubory
 
-Program čte z aktuálního adresáře tři soubory (obvykle symlinky do
-adresáře s daty konkrétního nákupu, např. `20261023/`):
+Každý nákup má vlastní složku `YYYYMMDD/` (datum ceníku) s ceníky
+a objednávkou; zapisují se do ní i výstupy. Aktuální nákup určuje
+relativní symlink `current`, jiný nákup jde zadat parametrem `--nakup`
+(mají ho všechny programy a má přednost před symlinkem):
+
+```sh
+ln -sfn 20261023 current        # přepnutí na jiný nákup
+./billing.py --nakup 20260415   # jednorázově jiný nákup
+```
+
+Vstupní soubory se ve složce hledají podle začátku jména, bez ohledu na
+diakritiku a velikost písmen (vzory jsou v `config.py`). Když vzoru
+neodpovídá žádný soubor nebo jich je víc, program skončí s chybou.
+Soubor může být i symlink, např. na export objednávky v `/mnt/c/Temp/`.
 
 | Soubor | Obsah | Formát |
 |---|---|---|
-| `vo-cenik.txt` | velkoobchodní ceník | UTF-8 text převedený z PDF, řádek = `kód popis jednotka cena Kč`, jednotka `ks`, `kg` nebo `bal` |
-| `mo-cenik.txt` | maloobchodní ceník | stejný formát jako VO ceník |
-| `objednavka.txt` | objednávka všech kupujících | export z Excelu jako text oddělený tabulátory, kódování windows-1250; první řádek je záhlaví se sloupci `#`, `kdo`, `co`, `popis`, `pozn.`, `kolik` (povinné jsou `kdo`, `co` a `kolik`) |
+| `vo-cenik*.txt` | velkoobchodní ceník | UTF-8 text převedený z PDF, řádek = `kód popis jednotka cena Kč`, jednotka `ks`, `kg` nebo `bal` |
+| `mo-cenik*.txt` | maloobchodní ceník | stejný formát jako VO ceník |
+| `objednav*.txt` | objednávka všech kupujících | export z Excelu jako text oddělený tabulátory, kódování windows-1250; první řádek je záhlaví se sloupci `#`, `kdo`, `co`, `popis`, `pozn.`, `kolik` (povinné jsou `kdo`, `co` a `kolik`) |
 
-Adresáře nákupů (`YYYYMMDD/`) a vygenerované výstupy jsou v `.gitignore`,
-protože obsahují jména a platby kupujících.
+Složky nákupů (`YYYYMMDD/`), symlink `current` a vygenerované výstupy
+jsou v `.gitignore`, protože obsahují jména a platby kupujících.
 
 ## Spuštění
 
 ```sh
-./billing.py > billing.txt     # celé zpracování a vyúčtování
-./reports.py > reports.txt     # přehledy pro objednávku v čajovně
-./pricecheck.py                # kontrola MO ceníku podle webu čajovny (viz níže)
+./billing.py > current/billing.txt   # celé zpracování a vyúčtování
+./reports.py > current/reports.txt   # přehledy pro objednávku v čajovně
+./matchorders.py                     # co jde do VO, co do MO a kolik chybí do VO
+./pricecheck.py                      # kontrola MO ceníku podle webu čajovny (viz níže)
 ```
 
-`billing.py` postupně spustí celý řetězec:
+`billing.py` postupně spustí celý řetězec (složku nákupu a vstupní
+soubory najde `purchase.py`):
 
 1. `pricelist.py` – načtení VO a MO ceníků
 2. `orders.py` – načtení objednávek
@@ -58,6 +72,8 @@ protože obsahují jména a platby kupujících.
 `reports.py` vypíše přehled čajů ve VO a MO, platby a distribuční uzly.
 
 ## Výstupy
+
+`billing.py` zapisuje výstupy do složky nákupu:
 
 | Soubor | Obsah |
 |---|---|
@@ -76,20 +92,21 @@ protože obsahují jména a platby kupujících.
   i prodejní cenu po zaokrouhlení, tj. kolik se od kupujících skutečně
   vybere.
 - MO ceníková cena malých balíčků (pod 100 g) se zaokrouhluje na celé
-  Kč postaru, půlka nahoru, stejně jako v čajovně (`buyprice.roundHalfUp`;
+  Kč postaru, půlka nahoru, stejně jako v čajovně (`util.roundHalfUp`;
   Python 3 `round()` zaokrouhluje půlku k sudému číslu).
 
 ## Variabilní symbol a QR platba
 
 Variabilní symbol má 10 číslic: 6 číslic z kontrolního součtu CRC32 jména
 kupujícího (`100000 + crc % 900000`, tedy 100000–999999, aby VS nikdy
-nezačínal nulou – banka by ji ve výpisu mohla vynechat) + `RRMM` (rok a měsíc
-**spuštění** `billing.py`). Část kupujícího je první, protože je důležitější
-(podle ní se platba pozná).
+nezačínal nulou – banka by ji ve výpisu mohla vynechat) + `RRMM` z názvu
+složky nákupu (`20261023` → `2610`). Část kupujícího je první, protože je
+důležitější (podle ní se platba pozná).
 Jméno se bere bez distribučního uzlu (část před první ` - `), takže
 přesun kupujícího do jiného uzlu VS nezmění:
 `1PK2 - Jan Novák` i `Brno - Jan Novák` → VS ze `Jan Novák`.
-Stejné jméno má v jednom měsíci vždy stejný VS.
+Stejné jméno má v jednom nákupu vždy stejný VS, i v dodatcích a při
+přegenerování v jiném měsíci.
 
 QR kód pro platbu generuje služba [paylibo](https://qr-platba.cz/pro-vyvojare/restful-api/)
 (odkaz na obrázek v `billing-template.html`). Zpráva pro příjemce je
@@ -102,19 +119,47 @@ písmena a chybně mění `ý` na `U`.
 
 `pricecheck.py` stáhne aktuální MO ceník z webu čajovny
 (`https://www.caj.cz/pricelist-export/csv`) a vypíše rozdíly proti
-`mo-cenik.txt`: změny cen, jiný název pod stejným kódem (možná jiný čaj)
+MO ceníku nákupu: změny cen, jiný název pod stejným kódem (možná jiný čaj)
 a položky, které jsou jen na webu nebo jen v uloženém ceníku. U změněné
 ceny odhadne novou VO cenu podle jiných položek se stejnou MO cenou
-ve `vo-cenik.txt`. Ceníky nemění.
+ve VO ceníku. Ceníky nemění.
 
 ```sh
 ./pricecheck.py --jen-ceny       # jen změny cen a názvů
-./pricecheck.py --uloz 20261023  # stažené csv navíc uloží do adresáře nákupu
+./pricecheck.py --uloz           # stažené csv navíc uloží do složky nákupu
 ```
 
 ## Nastavení
 
-- `config.py` – velikosti malých a velkých pytlíků pro jednotlivé čaje, cena pytlíků, balné
+- `config.py` – velikosti malých a velkých pytlíků pro jednotlivé čaje, cena pytlíků, balné,
+  kódy položek balného v ceníku, jméno symlinku na složku nákupu (`current`)
+  a vzory jmen vstupních souborů
 - `account.py` – číslo účtu, kód banky a konstantní symbol pro QR (necommituje se, vzor v `example/account.py`)
 - `billing-template.html` – vzhled vyúčtování a QR platba (číslo účtu dosazuje z `account.py`)
 - `itemkey.py` – normalizace kódů čajů (různé zápisy stejného kódu)
+
+## TODO
+
+- **Načítat objednávku rovnou z xlsx** – bez ručního převodu do
+  `objednavka.txt` (např. knihovna openpyxl, v Ubuntu `apt install python3-openpyxl`).
+- **Vyúčtování po kupujících** – `billing-output.html` je teď víc HTML
+  dokumentů slepených za sebou; lépe jeden soubor na kupujícího a přehled
+  `index.html`, nebo aspoň jeden platný dokument se sekcemi.
+- **Vzory v `example/`** – přidat ukázkový ceník a objednávku (zatím je tam jen `account.py`).
+- **Přejmenovat `pricelist.py` na `prices.py`** – v samostatném commitu,
+  i s funkcemi a proměnnými, ať se nepletou `priceList` a `listPrice`:
+  `readPriceList` → `prices.read`, `loadPriceLists` → `loadPrices`,
+  `priceListVO`/`MO` → `pricesVO`/`MO`, klíč `"priceList"` (položka ceníku
+  u objednávky, i v šablonách) → `"priceEntry"`; pole `listPrice` zůstává.
+- **Přejmenovat pytlíky na balíčky** – v samostatném commitu, ať názvy
+  ladí s `packages.py` a `config.packageCode`: `smallBagPrice`,
+  `largeBagPrice`, `smallBagMaxContent`, `largeBagMaxContent` →
+  `smallPackage…`/`largePackage…`; zvážit i klíč `"bagPrice"` a proměnnou
+  `bags` v `buyprice.py` a `sellprice.py` (ne `packages` – to je modul).
+- **Přidat do repa i pomocné skripty z Windows** – převod ceníků z PDF
+  (`fix_cenik.py`, `sort_cenik.py`) a skripty k rozesílání a kontrole
+  (`vyuctovani_mail.py`, `kontrola_dokladu.py`, `vyprodano_docx.py`,
+  `reports_na_kopii.sh`, sestavení adresáře kupujících). Repo je veřejné:
+  předtím z nich odstranit osobní údaje (adresy, jména, číslo účtu)
+  a cesty specifické pro Windows.
+- Po úpravách aktualizovat README.

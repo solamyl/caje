@@ -175,7 +175,9 @@ def readOrders(fileName):
 # test
 if __name__ == "__main__":
 
-    orders = readOrders("objednavka.txt")
+    import purchase  # az tady: purchase sam importuje tento modul
+    d = purchase.getDirFromArgs("Načte objednávku nákupu a vypíše objednávky po lidech.")
+    orders = purchase.loadOrders(d)
  
     for name in orders:
         print("== %s ==" % (name))

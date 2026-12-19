@@ -2,37 +2,33 @@
 # -*- coding: utf-8 -*-
 #
 
+import os
 import sys
 import math
 import binascii
-import datetime
-import unicodedata
+
+import util
+
+
+#
+# RRMM do variabilniho symbolu z data nakupu (purchase.getDate): 2026-10-23 -> "2610"
+#
+def vsSuffix(purchaseDate):
+
+    return purchaseDate.strftime("%y%m")
 
 
 #
 # vytvoreni variabilniho symbolu pro kazdeho cloveka
-# nejdriv 6 cislic z CRC32 jmena (cast kupujiciho je dulezitejsi), pak RRMM spusteni
+# nejdriv 6 cislic z CRC32 jmena (cast kupujiciho je dulezitejsi), pak RRMM nakupu
 # cast ze jmena je 100000-999999, aby VS nezacinal nulou (banka by ji mohla zahodit)
+# purchaseDate: datum nakupu ze jmena slozky nakupu (purchase.getDate)
 #
-def varSymbol(name):
-    
-    today = datetime.date.today()
+def varSymbol(name, purchaseDate):
+
     crc = binascii.crc32(name.encode("utf-8")) & 0xffffffff
-    vs = "%06d%02d%02d" % (100000 + crc % 900000, today.year % 100, today.month)
+    vs = "%06d%s" % (100000 + crc % 900000, vsSuffix(purchaseDate))
     return vs
-
-
-#
-# odstraneni diakritiky (á→a, ý→y, ř→r, …), velka/mala pismena zustanou
-# pouziva se pro zpravu pro prijemce v QR platbe, protoze paylibo
-# diakritiku prevadi spatne (napr. ý)
-#
-def removeDiacritics(text):
-
-    # NFKD rozlozi pismeno s diakritikou na zakladni pismeno + znamenko
-    text = unicodedata.normalize("NFKD", text)
-    # znamenka (carky, hacky, krouzky) zahodime
-    return "".join(c for c in text if not unicodedata.combining(c))
 
 
 #
@@ -52,18 +48,20 @@ def personName(name):
 # spocitani objednavek
 # vraci: dict kupujicich + info + jejich objednavky
 # { jmeno: {name, weight, totalPrice, listPrice, buyPrice, sellPrice, packingPrice, extraPrice, orders:[{}, ...]}, ... }
+# purchaseDate: datum nakupu pro variabilni symbol (purchase.getDate)
 #
-def sumOrders(orders):
+def sumOrders(orders, purchaseDate):
 
+    print("VS konci %s (RRMM z data nakupu %s)" % (vsSuffix(purchaseDate), purchaseDate.strftime("%d.%m.%Y")))
     result = {}
 
     # projed vsechny lidi {jmeno: [{objednavka1}, ...], ...}
     for n in list(orders.keys()):
 
         res = { "name": n,
-                "nameAscii": removeDiacritics(n),
+                "nameAscii": util.removeDiacritics(n),
                 "orders": orders[n],
-                "varSymbol": varSymbol(personName(n)), }
+                "varSymbol": varSymbol(personName(n), purchaseDate), }
 
         for x in ("vo", "mo", "total"):
            res[x] = { "weight": 0, #v gramech
@@ -252,8 +250,7 @@ def renderOutput(buyers, template):
     return output
 
 
-import pricelist
-import orders
+import purchase
 import matchorders
 import packages
 import buyprice
@@ -263,15 +260,8 @@ import sellprice
 # test
 if __name__ == "__main__":
 
-    print("\n============================== nacitani ceniku ====================================")
-    priceListVO = pricelist.readPriceList("vo-cenik.txt")
-    priceListVO.update(pricelist.packingPriceList)
-
-    priceListMO = pricelist.readPriceList("mo-cenik.txt")
-    pricelist.fillMissingItems(priceListVO, priceListMO)
-
-    print("\n============================== nacitani objednavek ====================================")
-    orders = orders.readOrders("objednavka.txt")
+    d = purchase.getDirFromArgs("Vyúčtování nákupu: billing-output.html a mo-labels-output.txt zapíše do složky nákupu, průběh a součty vypíše na standardní výstup.")
+    priceListVO, priceListMO, orders = purchase.loadInputs(d, withPacking=True)
 
     print("\n============================== zpracovani objednavek ====================================")
     items = matchorders.matchOrders(orders, priceListVO, priceListMO)
@@ -286,7 +276,7 @@ if __name__ == "__main__":
     sellprice.calculateSellPrices(items)
 
     print("\n============================== secteni objednavek kazdeho cloveka ====================================")
-    buyers = sumOrders(orders)
+    buyers = sumOrders(orders, purchase.getDate(d))
 
 
     print("\n============================== vypis vysledku ====================================")
@@ -299,18 +289,21 @@ if __name__ == "__main__":
 
     # vytiskni HTML text
     output = renderOutput(buyers, "billing-template.html")
-    fd = open("billing-output.html", "w")
+    fd = open(os.path.join(d, "billing-output.html"), "w")
     #fd.write(output.encode("utf-8"))
     fd.write(output)
     fd.close()
 
     # vygeneruj texty pro MO nalepky
     output = renderOutput(buyers, "mo-labels-template.txt")
-    fd = open("mo-labels-output.txt", "w")
+    fd = open(os.path.join(d, "mo-labels-output.txt"), "w")
     #fd.write(output.encode("utf-8"))
     fd.write(output)
     fd.close()
 
+
+    print("Vystupy zapsany do %s: billing-output.html, mo-labels-output.txt" % d)
+    print("-----\n")
 
     stats = {}
     for i in ("vo", "mo"):

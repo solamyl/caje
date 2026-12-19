@@ -10,15 +10,15 @@ import itemkey
 # polozky balneho, pro pripad ze nejsou v ceniku
 #
 packingPriceList= { 
-    itemkey.makeItemKey("999 00443"): {
-        "item": "999 00443",
+    itemkey.makeItemKey(config.packingFeeCode): {
+        "item": config.packingFeeCode,
         "description": "balné < 1 kg",
         "unit": "ks",
         "price": config.packingPrice,
         "line": -1
     },
-    itemkey.makeItemKey("999 000498"): {
-        "item": "999 000498",
+    itemkey.makeItemKey(config.packageCode): {
+        "item": config.packageCode,
         "description": "balné - sáček s polepkou",
         "unit": "ks",
         "price": config.smallBagPrice,
@@ -275,7 +275,7 @@ def readPriceList(fileName):
                     if newNum < oldNum:
                         # novejsi hodnota je nizsi - dej ji do ceniku misto predchozi
                         print("INFO: pouzivam novou cenikovou polozku '%s' '%s' (%s, line %d) namisto predchozi '%s' (%s, line %d)" \
-                                % (itemKey, newTxt, fileName, ln, oldtxt, fileName, priceList[itemKey]["line"]))
+                                % (itemKey, newTxt, fileName, ln, oldTxt, fileName, priceList[itemKey]["line"]))
                         priceList[itemKey] = pl #replacni prechozi zaznam
                     else:
                         # starsi hodnota je mensi - nech ji tam
@@ -312,9 +312,9 @@ def fillMissingItems(primaryPriceList, secondaryPriceList):
 # test
 if __name__ == "__main__":
 
-    priceListMO = readPriceList("mo-cenik.txt")
-    priceList = readPriceList("vo-cenik.txt")
-    fillMissingItems(priceList, priceListMO)
+    import purchase  # az tady: purchase sam importuje tento modul
+    d = purchase.getDirFromArgs("Načte VO a MO ceník nákupu a vypíše položky VO ceníku.")
+    priceList, priceListMO = purchase.loadPriceLists(d)
 
     print("==========================================")
 

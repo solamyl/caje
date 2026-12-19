@@ -135,20 +135,14 @@ def matchOrders(orders, priceListVO, priceListMO):
 
 
 
-import pricelist
-import orders
+import purchase
 
 
 # test
 if __name__ == "__main__":
 
-    print("\n============================== nacitani ceniku ====================================")
-    priceListVO = pricelist.readPriceList("vo-cenik.txt")
-    priceListMO = pricelist.readPriceList("mo-cenik.txt")
-    pricelist.fillMissingItems(priceListVO, priceListMO)
-
-    print("\n============================== nacitani objednavek ====================================")
-    orders = orders.readOrders("objednavka.txt")
+    d = purchase.getDirFromArgs("Přehled čajů nákupu: co jde do VO, co do MO a kolik chybí do VO.")
+    priceListVO, priceListMO, orders = purchase.loadInputs(d)
 
     print("\n============================== zpracovani ====================================")
     items = matchOrders(orders, priceListVO, priceListMO)
