@@ -16,7 +16,7 @@
 # u kazde polozky se porovnava i nazev: jiny nazev pod stejnym kodem muze znamenat jiny caj
 # (jina sklizen, oblast, BIO ...) - vypise se v samostatne sekci, i kdyz cena zustala stejna
 #
-# u zmenenych cen se odhadne nova VO cena: VO ceny jinych polozek stejneho druhu
+# u zmenenych cen a u polozek, ktere jsou jen na webu, se odhadne VO cena: VO ceny jinych polozek stejneho druhu
 # (caj na vahu / caj na kusy / ostatni zbozi), ktere maji v ulozenych cenicich stejnou MO cenu
 # (VO a MO ceny tvori pevnou tabulku, napr. MO 2970 Kc/kg <=> VO 1970 Kc/kg)
 #
@@ -29,8 +29,11 @@
 # web ceny baleni pocita z ceny za kg a zaokrouhluje na cele Kc (pulka nahoru):
 #   100 g = kg / 10
 #   50 g  = kg / 20 + 12 Kc
+#   10 g  = kg / 100 + 20 Kc
 # => porovnava se cena baleni vypoctena z ulozeneho ceniku s cenou baleni na webu
 #    (cena za kg se z webu neda zjistit presne, napr. 997 Kc/kg => 100 g za 100 Kc)
+# kdyz cena 100 g sedi, kontroluji se i baleni 50 g a 10 g: rozdil znamena, ze se nejspis
+# zmenilo pravidlo pro male baleni (priplatek, zaokrouhleni)
 #
 
 import argparse
@@ -162,7 +165,7 @@ def readSavedPriceList(fileName):
 
 
 #
-# cena baleni caje na vahu tak, jak ji pocita web: 100 g = kg / 10, 50 g = kg / 20 + 12 Kc
+# cena baleni caje na vahu tak, jak ji pocita web: 100 g = kg / 10, 50 g = kg / 20 + 12 Kc, 10 g = kg / 100 + 20 Kc
 #
 def packPrice(pricePerKg, variant):
 
@@ -170,6 +173,8 @@ def packPrice(pricePerKg, variant):
         return util.roundHalfUp(pricePerKg / 10.0)
     if variant == ("g", 50):
         return util.roundHalfUp(pricePerKg / 20.0) + 12.0
+    if variant == ("g", 10):
+        return util.roundHalfUp(pricePerKg / 100.0) + 20.0
     raise ValueError("neznamy prepocet ceny za kg na baleni %s" % str(variant))
 
 
@@ -206,6 +211,24 @@ def comparePrice(saved, web):
 
 
 #
+# cena z webu pro odhad VO u polozky, ktera v ulozenem ceniku neni (stejna pravidla jako comparePrice)
+# vraci (jednotka jako v ulozenem ceniku: "g" = caj na vahu / "ks", baleni, cena na webu), nebo None
+#
+def webPriceForEstimate(web):
+
+    variants = web["variants"]
+    for variant in (("g", 100), ("g", 50)):
+        if variant in variants:
+            return ("g", variant, variants[variant])
+    if ("ks", 1) in variants:
+        return ("ks", ("ks", 1), variants[("ks", 1)])
+    other = [v for v in variants if v != ("g", 10)] # 10 g = vzorek; jinak balicek 30 g, 70 g ... = cena za kus
+    if len(other) == 1:
+        return ("ks", other[0], variants[other[0]])
+    return None
+
+
+#
 # cena pro vypis: 370 nebo 99.50
 #
 def formatPrice(price):
@@ -232,7 +255,10 @@ def priceGroup(itemKey, unit):
 
     if unit == "g":
         return "kg"
-    code = int(itemKey.split("-")[0])
+    try:
+        code = int(itemKey.split("-")[0])
+    except ValueError:
+        return "ostatni" # neobvykly kod (jen na webu)
     if code < 800 or code == 9999:
         return "caj-ks"
     return "ostatni"
@@ -323,6 +349,7 @@ def printDifferences(savedList, webList, onlyPrices, voList):
     unknown = []
     onlySaved = []
     renamed = []
+    smallPacks = [] # caje na vahu: 100 g sedi, 50 g nebo 10 g ne
     sameCount = 0
 
     for key in sorted(savedList, key=lambda k: savedList[k]["line"]):
@@ -346,6 +373,13 @@ def printDifferences(savedList, webList, onlyPrices, voList):
         variant, expected, webPrice = result
         if abs(expected - webPrice) < 0.005:
             sameCount = sameCount + 1
+            if saved["unit"] == "g" and variant == ("g", 100):
+                for small in (("g", 50), ("g", 10)):
+                    if small in web["variants"]:
+                        expectedSmall = packPrice(saved["price"], small)
+                        webSmall = web["variants"][small]
+                        if abs(expectedSmall - webSmall) >= 0.005:
+                            smallPacks.append((saved, web, small, expectedSmall, webSmall))
             if nameChanged:
                 renamed.append((saved, web, "cena stejná"))
         else:
@@ -353,7 +387,7 @@ def printDifferences(savedList, webList, onlyPrices, voList):
             if nameChanged:
                 renamed.append((saved, web, "cena změněna"))
 
-    onlyWeb = sorted([w for k, w in webList.items() if k not in savedList], key=lambda w: w["order"])
+    onlyWeb = sorted([(k, w) for k, w in webList.items() if k not in savedList], key=lambda kw: kw[1]["order"])
 
     # zmeny cen
     print("\n=== ZMĚNY CEN (%d) ===" % len(changed))
@@ -386,6 +420,15 @@ def printDifferences(savedList, webList, onlyPrices, voList):
             print("%-14s uloženo %s/%s, web %s  %s" \
                     % (saved["item"], formatPrice(saved["price"]), unitText, webText, saved["description"]))
 
+    # male balicky: cena 100 g sedi, ale 50 g / 10 g podle pravidla (packPrice) ne => zmena pravidla?
+    print("\n=== JINÁ CENA 50 g / 10 g PŘI STEJNÉ CENĚ 100 g - změnilo se pravidlo pro malá balení? (%d) ===" % len(smallPacks))
+    if smallPacks:
+        print("%-14s %-7s %12s %12s %8s  %s" % ("kód", "balení", "pravidlo", "web CSV", "změna", "název na webu"))
+    for saved, web, small, expectedSmall, webSmall in smallPacks:
+        print("%-14s %-7s %12s %12s %+7.1f%%  %s" \
+                % (saved["item"], variantText(small), formatPrice(expectedSmall), formatPrice(webSmall), \
+                (webSmall - expectedSmall) / expectedSmall * 100.0, web["description"]))
+
     # jiny nazev pod stejnym kodem (i kdyz cena zustala) - novy caj, nova sklizen, BIO, ...
     print("\n=== JINÝ NÁZEV POD STEJNÝM KÓDEM (%d) ===" % len(renamed))
     for saved, web, priceText in renamed:
@@ -402,12 +445,21 @@ def printDifferences(savedList, webList, onlyPrices, voList):
 
         # polozky jen na webu
         print("\n=== JEN NA WEBU - v uloženém ceníku nejsou (%d) ===" % len(onlyWeb))
-        for web in onlyWeb:
+        for key, web in onlyWeb:
             webText = ", ".join("%s: %s" % (variantText(v), formatPrice(p)) for v, p in web["variants"].items())
             print("%-14s %s  [%s]" % (web["item"], web["description"], webText))
+            if moToVo is not None:
+                # odhad VO ceny i pro novou polozku (podle jinych polozek se stejnou MO cenou)
+                result = webPriceForEstimate(web)
+                if result is None:
+                    print("%-14s %-7s %12s %12s           ODHAD NELZE - neznámé balení" % ("", "- VO", "-", "?"))
+                else:
+                    unit, variant, webPrice = result
+                    printVOEstimate(key, {"unit": unit}, variant, webPrice, voList, moToVo)
 
-    print("\nSouhrn: stejná cena %d, změna ceny %d, jiná balení %d, jiný název %d, jen v uloženém %d, jen na webu %d" \
-            % (sameCount, len(changed), len(unknown), len(renamed), len(onlySaved), len(onlyWeb)))
+    print("\nSouhrn: stejná cena %d, změna ceny %d, jiná balení %d, jiná cena 50/10 g %d, jiný název %d, jen v uloženém %d, jen na webu %d" \
+            % (sameCount, len(changed), len(unknown), len(smallPacks), len(renamed), len(onlySaved), len(onlyWeb)))
+    print()
 
 
 # main
@@ -422,6 +474,13 @@ if __name__ == "__main__":
             help="stažené csv ulož do složky nákupu, nebo do zadané složky či souboru")
     parser.add_argument("--jen-ceny", action="store_true", help="vypiš jen změny cen a názvů (bez nových a chybějících položek)")
     args = parser.parse_args()
+
+    if args.csv is not None and args.uloz is not None:
+        parser.error("--uloz uklada csv stazene z webu, s --csv se nic nestahuje")
+    # soubory zadane parametrem musi existovat (preklep nema projit jen s varovanim)
+    for option, fileName in (("--cenik", args.cenik), ("--vo-cenik", args.vo_cenik), ("--csv", args.csv)):
+        if fileName is not None and not os.path.isfile(fileName):
+            sys.exit("ERR: soubor %s (%s) neexistuje" % (fileName, option))
 
     # ceniky: zadane parametrem, jinak ze slozky nakupu (--nakup, jinak symlink current)
     # slozka nakupu je nutna pro vychozi MO cenik a pro --uloz bez cesty;
@@ -442,15 +501,21 @@ if __name__ == "__main__":
         source = args.csv
     else:
         print("stahuji: %s ..." % CSV_URL)
-        data, fileName = downloadCsv(CSV_URL)
+        try:
+            data, fileName = downloadCsv(CSV_URL)
+        except OSError as e: # i chyby site a timeout
+            sys.exit("ERR: cenik z webu se nepodarilo stahnout (%s): %s" % (CSV_URL, e))
         source = fileName
         if args.uloz is not None:
             path = args.uloz if args.uloz else d
             if os.path.isdir(path):
                 path = os.path.join(path, fileName)
-            fd = open(path, "wb")
-            fd.write(data)
-            fd.close()
+            try:
+                fd = open(path, "wb")
+                fd.write(data)
+                fd.close()
+            except OSError as e:
+                sys.exit("ERR: csv nejde ulozit do %s: %s" % (path, e))
             print("CSV uloženo do %s" % path)
 
     text = data.decode("utf-8-sig")

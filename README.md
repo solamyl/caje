@@ -137,10 +137,11 @@ tools/sort_cenik.py vo-cenik-20261023-OPRAVENO.txt vo-cenik-20261023-SERAZENO.tx
 
 `tools/check_cenik.py` stáhne aktuální MO ceník z webu čajovny
 (`https://www.caj.cz/pricelist-export/csv`) a vypíše rozdíly proti
-MO ceníku nákupu: změny cen, jiný název pod stejným kódem (možná jiný čaj)
+MO ceníku nákupu: změny cen, jiný název pod stejným kódem (možná jiný čaj),
+jinou cenu 50 g a 10 g balení při stejné ceně 100 g (změna pravidla pro malá balení)
 a položky, které jsou jen na webu nebo jen v uloženém ceníku. U změněné
-ceny odhadne novou VO cenu podle jiných položek se stejnou MO cenou
-ve VO ceníku. Ceníky nemění.
+ceny a u položek jen na webu odhadne VO cenu podle jiných položek
+se stejnou MO cenou ve VO ceníku. Ceníky nemění.
 
 ```sh
 tools/check_cenik.py --jen-ceny  # jen změny cen a názvů
