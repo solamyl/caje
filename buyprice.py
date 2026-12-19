@@ -138,10 +138,6 @@ def calculateBuyPrices(items):
         else:
             items[ik]["wsLevel"] = 0 #neni k dispozici VO cenik
 
-        if ik == "601":
-            print(ik, items[ik])
-            print()
-
         # projed vsechny objednavky caje
         for o in items[ik]["orders"]:
 
@@ -204,18 +200,9 @@ def calculateBuyPrices(items):
                         else:
                             # maloobchod, MO cenik plati od 100g vyse. pokud se kupuje 50g, pripocitava se 12 kc navic
                             # tvorba ceny plati pro celkovy objem caje, ne podle toho jak je nasekane do pytliku
-                            if ik == "601":
-                                print(f"cenik: {items[ik]['priceList']}")
-                                print(f"q: {q}")
-                                print(f"cena: {items[ik]['priceList']['price'] * q / 1000.0}")
-                                print()
                             buy = { "listPrice": items[ik]["priceList"]["price"] * q / 1000.0, #cenik je v kg
                                     "bagPrice": 0.0,
                                     "packingPrice": 0.0 }
-                            if ik == "601":
-                                print(f"buy struct: {buy}")
-                                print(f"config: {config}")
-                                print()
                             
                             ### @@@@ POZOR OBSOLETE KÓD S RŮZNOU CENOU PRO RŮZNÉ PYTLÍKY !!!!!
                             """
@@ -246,9 +233,6 @@ def calculateBuyPrices(items):
                 #print "P", p
                 #print "buy", buy
                 #print ""
-                if ik == "601":
-                    print(f"P: {p}, buy: {buy}")
-                    print()
                 p["buy"] = buy
 
                 # zaeviduj balne statistiku balnych

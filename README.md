@@ -162,4 +162,8 @@ ve VO ceníku. Ceníky nemění.
   `reports_na_kopii.sh`, sestavení adresáře kupujících). Repo je veřejné:
   předtím z nich odstranit osobní údaje (adresy, jména, číslo účtu)
   a cesty specifické pro Windows.
+- **Zkontrolovat výpočet nákupních cen proti faktuře** – porovnat ceny
+  po položkách z `buyprice.py` s fakturami čajovny (VO a MO doklad
+  `ZAK…FINAL.pdf`) a najít případné rozdíly (zaokrouhlení, slevy, balné,
+  sáčky).
 - Po úpravách aktualizovat README.
