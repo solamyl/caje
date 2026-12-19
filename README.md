@@ -42,6 +42,7 @@ protože obsahují jména a platby kupujících.
 ```sh
 ./billing.py > billing.txt     # celé zpracování a vyúčtování
 ./reports.py > reports.txt     # přehledy pro objednávku v čajovně
+./pricecheck.py                # kontrola MO ceníku podle webu čajovny (viz níže)
 ```
 
 `billing.py` postupně spustí celý řetězec:
@@ -96,6 +97,20 @@ jméno kupujícího **bez diakritiky** (`nameAscii`, velikost písmen
 zůstává) a v odkazu je zakódované filtrem `urlencode`. Používá se
 `compress=false`, protože kompaktní formát paylibo převádí na velká
 písmena a chybně mění `ý` na `U`.
+
+## Kontrola MO ceníku podle webu
+
+`pricecheck.py` stáhne aktuální MO ceník z webu čajovny
+(`https://www.caj.cz/pricelist-export/csv`) a vypíše rozdíly proti
+`mo-cenik.txt`: změny cen, jiný název pod stejným kódem (možná jiný čaj)
+a položky, které jsou jen na webu nebo jen v uloženém ceníku. U změněné
+ceny odhadne novou VO cenu podle jiných položek se stejnou MO cenou
+ve `vo-cenik.txt`. Ceníky nemění.
+
+```sh
+./pricecheck.py --jen-ceny       # jen změny cen a názvů
+./pricecheck.py --uloz 20261023  # stažené csv navíc uloží do adresáře nákupu
+```
 
 ## Nastavení
 
