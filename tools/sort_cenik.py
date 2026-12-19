@@ -8,14 +8,14 @@ Funkcionalita:
 - Filtruje pouze ceníkové položky (řádky se číslem, jednotkou a cenou)
 - Odstraňuje všechny ostatní řádky (nadpisy, poznámky, kategorie)
 - Seřazuje položky podle číselného kódu
-- Uloží do nového souboru se suffixem "-SERAZENO"
+- Uloží do nového souboru se suffixem "-SORTED"
 
 Použití:
     python sort_cenik.py <vstupní_soubor> <výstupní_soubor>
 
 Příklady:
-    python sort_cenik.py vo-cenik-20261023-OPRAVENO.txt vo-cenik-20261023-SERAZENO.txt
-    python sort_cenik.py vo-darjeeling-OPRAVENO.txt vo-darjeeling-SERAZENO.txt
+    python sort_cenik.py vo-cenik-20261023-FIXED.txt vo-cenik-20261023-SORTED.txt
+    python sort_cenik.py vo-darjeeling-FIXED.txt vo-darjeeling-SORTED.txt
 """
 
 import re
@@ -47,9 +47,9 @@ def serazeni_cenik(input_file, output_file):
     for line in lines:
         # Ceníková položka musí:
         # 1. Začínat číslem
-        # 2. Obsahovat jednotku (kg, ks, g, l, ml)
+        # 2. Obsahovat jednotku (kg, ks, g, l, ml, bal - i velkými písmeny, např. "Ks")
         # 3. Obsahovat cenu (s Kč na konci)
-        if re.match(r'^\d+', line) and re.search(r'\b(kg|ks|g|l|ml)\s+[\d.,]+\s*Kč\s*$', line):
+        if re.match(r'^\d+', line) and re.search(r'\b(kg|ks|g|l|ml|bal)\s+[\d.,]+\s*Kč\s*$', line, re.IGNORECASE):
             # Extrahujeme kód (první číslo na začátku řádky)
             match = re.match(r'^(\d+)', line)
             if match:
@@ -89,8 +89,8 @@ def main():
         print("Použití: python sort_cenik.py <vstupní_soubor> <výstupní_soubor>")
         print("")
         print("Příklady:")
-        print("  python sort_cenik.py vo-cenik-20261023-OPRAVENO.txt vo-cenik-20261023-SERAZENO.txt")
-        print("  python sort_cenik.py vo-darjeeling-OPRAVENO.txt vo-darjeeling-SERAZENO.txt")
+        print("  python sort_cenik.py vo-cenik-20261023-FIXED.txt vo-cenik-20261023-SORTED.txt")
+        print("  python sort_cenik.py vo-darjeeling-FIXED.txt vo-darjeeling-SORTED.txt")
         sys.exit(1)
     
     input_file = sys.argv[1]
