@@ -57,6 +57,7 @@ jsou v `.gitignore`, protože obsahují jména a platby kupujících.
 ./reports.py > current/reports.txt   # přehledy pro objednávku v čajovně
 ./matchorders.py                     # co jde do VO, co do MO a kolik chybí do VO
 tools/check_cenik.py                 # kontrola MO ceníku podle webu čajovny (viz níže)
+tools/check_objednavka.py            # sedí popis čaje v objednávce s kódem? (viz níže)
 ```
 
 `billing.py` postupně spustí celý řetězec (složku nákupu a vstupní
@@ -116,10 +117,10 @@ zůstává) a v odkazu je zakódované filtrem `urlencode`. Používá se
 `compress=false`, protože kompaktní formát paylibo převádí na velká
 písmena a chybně mění `ý` na `U`.
 
-## Pomocné nástroje k ceníkům (`tools/`)
+## Pomocné nástroje (`tools/`)
 
-Samostatné skripty mimo řetězec vyúčtování. `tools/check_cenik.py`
-se spouští z rootu repa (moduly repa načítá o složku výš).
+Samostatné skripty mimo řetězec vyúčtování. `check_cenik.py`
+a `check_objednavka.py` se spouští z rootu repa (moduly repa načítá o složku výš).
 
 ### Převod ceníku z PDF
 
@@ -146,6 +147,21 @@ se stejnou MO cenou ve VO ceníku. Ceníky nemění.
 ```sh
 tools/check_cenik.py --jen-ceny  # jen změny cen a názvů
 tools/check_cenik.py --uloz      # stažené csv navíc uloží do složky nákupu
+```
+
+### Kontrola objednávky proti ceníku
+
+`tools/check_objednavka.py` porovná popis čaje v objednávce s názvem
+v MO a VO ceníku nákupu a vypíše řádky, kde nesedí (kód jiného čaje,
+překlep v kódu, jiná sklizeň), u každého i kód, na který popis sedí líp.
+Toleruje překlepy, hmotnosti a ceny v popisu. Vzácná slova (název
+zahrady, číslo sklizně) váží víc než obecná (tea, China). Řádky
+„náhrada“, „dorovnání“ a kódy mimo ceník vypíše zvlášť. Nic nemění.
+
+```sh
+tools/check_objednavka.py --nakup 20260512   # jiný nákup
+tools/check_objednavka.py -v                 # vypíše i řádky, které sedí
+tools/check_objednavka.py --prah 0.6         # přísnější (výchozí 0.5)
 ```
 
 ## Nastavení
@@ -176,8 +192,4 @@ tools/check_cenik.py --uloz      # stažené csv navíc uloží do složky náku
 - **Rozlišovat velká balení v ceníku** – u extra velkých množství
   (např. někdo kupuje 10 kg maté) rozlišovat položky ceníku podle
   balení (1 kg), (5 kg) apod.
-- **Ověřit objednávky proti ceníku** – skript, který jednorázově
-  zkontroluje, že kupující skutečně objednávají to, co si myslí: porovná
-  popis v objednávce s názvem čaje v ceníku a vypíše řádky, kde nesedí
-  (kód jiného čaje, překlep v kódu).
 - Po úpravách aktualizovat README.
