@@ -116,7 +116,7 @@ Celková váha čajů: <b>{{total.weight / 1000.0}} kg</b>
 <tr>
 <td class="itemsCell" style="text-align: left;">{{o.priceList.item|replace(" ", "&nbsp;")}}</td>
 <td class="itemsCell" style="text-align: center;">{% if o.unit == "vzorek" %}vzorek{% elif o.quantity == 0 %}-{% else %}{{o.quantity}}&nbsp;{{o.unit}}{% endif %}</td>
-<td class="itemsCell" style="text-align: left;">{{o.priceList.description}}{% if o.comment %} <b><i>| {{o.comment}}</i></b>{% endif %}</td> 
+<td class="itemsCell" style="text-align: left;">{% if o.quantity == 0 and o.unit != "vzorek" and o.description %}{% if o.comment %}<b><i>{{o.comment}}</i></b> {% endif %}({{o.description}}){% else %}{{o.priceList.description}}{% if o.comment %} <b><i>- {{o.comment}}</i></b>{% endif %}{% endif %}</td> 
 <td class="itemsCell" >{% if o.sellTotal.unitPrice > 0.0 and o.sellTotal.sellPrice > 0.0 %}{% if o.wholesale %}VO{% else %}MO{% endif %}{% endif %}</td> 
 <td class="itemsCell" style="text-align: right;">{% if o.sellTotal.unitPrice > 0.0 and o.sellTotal.sellPrice > 0.0 %}{{"%.2f"|format(o.sellTotal.unitPrice)}}{% endif %}</td> 
 <td class="itemsCell" style="text-align: right;">{% if o.sellTotal.unitPrice > 0.0 and o.sellTotal.sellPrice > 0.0 %}{{"%.1f"|format(o.sellTotal.sellPrice / o.sellTotal.unitPrice)}}{% endif %}</td> 

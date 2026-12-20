@@ -129,8 +129,8 @@ a `sort_cenik.py` z něj nechá jen položky ceníku seřazené podle kódu.
 Výsledek se ručně zkontroluje a uloží jako ceník nákupu.
 
 ```sh
-tools/fix_cenik.py vo-cenik-20261023.txt vo-cenik-20261023-OPRAVENO.txt
-tools/sort_cenik.py vo-cenik-20261023-OPRAVENO.txt vo-cenik-20261023-SERAZENO.txt
+tools/fix_cenik.py vo-cenik-20261023.txt vo-cenik-20261023-FIXED.txt
+tools/sort_cenik.py vo-cenik-20261023-FIXED.txt vo-cenik-20261023-SORTED.txt
 ```
 
 ### Kontrola MO ceníku podle webu
@@ -183,10 +183,11 @@ tools/check_cenik.py --uloz      # stažené csv navíc uloží do složky náku
   po položkách z `buyprice.py` s fakturami čajovny (VO a MO doklad
   `ZAK…FINAL.pdf`) a najít případné rozdíly (zaokrouhlení, slevy, balné,
   sáčky).
-- **Ve vyúčtování ukázat původní text u čajů, které nejsou** – u čajů,
-  které nejsou k dispozici, vypsat původní text z objednávky (kód, popis,
-  množství), aby bylo vidět, co konkrétně kupující chtěl.
 - **Rozlišovat velká balení v ceníku** – u extra velkých množství
   (např. někdo kupuje 10 kg maté) rozlišovat položky ceníku podle
   balení (1 kg), (5 kg) apod.
+- **Ověřit objednávky proti ceníku** – skript, který jednorázově
+  zkontroluje, že kupující skutečně objednávají to, co si myslí: porovná
+  popis v objednávce s názvem čaje v ceníku a vypíše řádky, kde nesedí
+  (kód jiného čaje, překlep v kódu).
 - Po úpravách aktualizovat README.
