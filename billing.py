@@ -235,8 +235,9 @@ def renderOutput(buyers, template):
                 sk = "3_" + o["item"]
             else:
                 sk = "4_" + o["item"]
-            # alternativa - jen podle čísla čaje včetně prázdných
-            sk = o["item"]
+            # alternativa - jen podle čísla čaje včetně prázdných,
+            # u stejného čaje větší množství první (kód ASC, množství DESC)
+            sk = (o["item"], -o["quantity"])
 
             o["sortKey"] = sk
 
