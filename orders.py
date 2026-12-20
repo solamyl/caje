@@ -65,7 +65,7 @@ def readOrders(fileName):
             while i < len(t):
                 t[i] = t[i].lower()
                 if t[i] in ("#", "ř", "ř.", "radek", "řádek", "line", ):
-                    columnIndex["line"] = i
+                    columnIndex["#"] = i
                 elif t[i] in ("kdo", "jmeno", "jméno", ):
                     columnIndex["name"] = i
                 elif t[i] in ("co", "kod", "kód", ):
@@ -104,8 +104,8 @@ def readOrders(fileName):
         quantityTxt = stripQuotes(t[columnIndex["quantity"]])
 
         # nacti optional sloupce
-        if "line" in columnIndex:
-            lineTxt = stripQuotes(t[columnIndex["line"]])
+        if "#" in columnIndex:
+            lineTxt = stripQuotes(t[columnIndex["#"]])
         else:
             lineTxt = ""
         if "description" in columnIndex:
@@ -166,7 +166,7 @@ def readOrders(fileName):
          
         o = { #"fileName": fileName,
                 "line": ln,
-                "lineId": lineTxt,
+                "#": lineTxt,
                 "name": name,
                 "item": item,
                 "description": desc,

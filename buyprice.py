@@ -250,7 +250,7 @@ def calculateBuyPrices(items):
     if q1 > 0:
         items[ik]["orders"].append( {
                 "line": -1,
-                "lineId": "",
+                "#": "",
                 "name": pe["description"],
                 "item": pe["item"],
                 "description": pe["description"],
@@ -274,7 +274,7 @@ def calculateBuyPrices(items):
         desc2 = "poloviční %s (%dx)" % (pe["description"], packingCount[config.largePackagePrice])
         items[ik]["orders"].append( {
                 "line": -1,
-                "lineId": "",
+                "#": "",
                 "name": desc2,
                 "item": pe["item"],
                 "description": desc2,
@@ -305,7 +305,7 @@ def calculateBuyPrices(items):
                 "priceEntry": pe,
                 "orders": [ {
                     "line": -1,
-                    "lineId": "",
+                    "#": "",
                     "name": pe["description"],
                     "item": pe["item"],
                     "description": pe["description"],
