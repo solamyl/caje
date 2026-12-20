@@ -45,12 +45,12 @@ import re
 import sys
 import urllib.request
 
-# moduly repa (config, pricelist, ...) jsou o slozku vys, v rootu repa
+# moduly repa (config, prices, ...) jsou o slozku vys, v rootu repa
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 import config
 import itemkey
-import pricelist
+import prices
 import purchase
 import util
 
@@ -144,16 +144,16 @@ def readWebCsv(text):
 
 
 #
-# nacti ulozeny cenik pres pricelist.py (stejne jako billing)
+# nacti ulozeny cenik pres prices.py (stejne jako billing)
 # INFO hlasky o duplicitach (1 kg)/(5 kg) nevypisuj, ERR ano
 #
-def readSavedPriceList(fileName):
+def readSavedPrices(fileName):
 
     out = io.StringIO()
     stdout = sys.stdout
     sys.stdout = out
     try:
-        priceList = pricelist.readPriceList(fileName)
+        result = prices.readPrices(fileName)
     finally:
         sys.stdout = stdout
 
@@ -161,7 +161,7 @@ def readSavedPriceList(fileName):
         if line.startswith("ERR"):
             print(line)
 
-    return priceList
+    return result
 
 
 #
@@ -520,7 +520,7 @@ if __name__ == "__main__":
 
     text = data.decode("utf-8-sig")
     webList = readWebCsv(text)
-    savedList = readSavedPriceList(moFile)
+    savedList = readSavedPrices(moFile)
 
     # prvni radka csv: "Ceník MO";"Vygenerováno: 18.12.2026";...
     header = text.splitlines()[0] if text else ""
@@ -533,7 +533,7 @@ if __name__ == "__main__":
     # VO cenik pro odhad novych VO cen (kdyz neni, porovnani probehne bez odhadu)
     voList = None
     if voFile is not None and os.path.exists(voFile):
-        voList = readSavedPriceList(voFile)
+        voList = readSavedPrices(voFile)
         print("uložený VO ceník TXT: %s, %d položek" % (os.path.realpath(voFile), len(voList)))
     else:
         print("VAROVÁNÍ: VO ceník %s nenalezen, nová VO cena se nebude odhadovat"

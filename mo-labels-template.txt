@@ -7,6 +7,6 @@
 
 {{name}}
 {% set ns.printName = false %}{% endif -%}
-{{o.priceList.item}}: {% if o.unit == "vzorek" %}vzorek{% else %}{{o.quantity}} {{o.unit}}{% endif %}
+{{o.priceEntry.item}}: {% if o.unit == "vzorek" %}vzorek{% else %}{{o.quantity}} {{o.unit}}{% endif %}
 {% endif -%}
 {% endfor -%}

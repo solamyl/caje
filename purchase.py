@@ -25,7 +25,7 @@ import sys
 
 import config
 import orders
-import pricelist
+import prices
 import util
 
 
@@ -152,25 +152,25 @@ def findFile(path, kind, required=True):
 
 #
 # nacti VO a MO cenik ze slozky nakupu
-# withPacking: do VO ceniku pridej polozky balneho (pricelist.packingPriceList) - pro vypocet cen
-# polozky, ktere jsou jen v MO ceniku, se doplni do VO ceniku s nulovou cenou (pricelist.fillMissingItems)
-# vraci (priceListVO, priceListMO)
+# withPackingPrices: do VO ceniku pridej polozky balneho (prices.packingPricesVO) - pro vypocet cen
+# polozky, ktere jsou jen v MO ceniku, se doplni do VO ceniku s nulovou cenou (prices.addMissingItems)
+# vraci (pricesVO, pricesMO)
 #
-def loadPriceLists(path, withPacking=False):
+def loadPrices(path, withPackingPrices=False):
 
     print("\n============================== nacitani ceniku ====================================")
     voFile = findFile(path, "vo")
     moFile = findFile(path, "mo")
     print()
 
-    priceListVO = pricelist.readPriceList(voFile)
-    if withPacking:
-        priceListVO.update(pricelist.packingPriceList)
+    pricesVO = prices.readPrices(voFile)
+    if withPackingPrices:
+        pricesVO.update(prices.packingPricesVO)
 
-    priceListMO = pricelist.readPriceList(moFile)
-    pricelist.fillMissingItems(priceListVO, priceListMO)
+    pricesMO = prices.readPrices(moFile)
+    prices.addMissingItems(pricesVO, pricesMO)
 
-    return priceListVO, priceListMO
+    return pricesVO, pricesMO
 
 
 #
@@ -188,12 +188,12 @@ def loadOrders(path):
 
 #
 # nacti ceniky i objednavku (vse, co potrebuje matchorders a dalsi kroky)
-# vraci (priceListVO, priceListMO, orders)
+# vraci (pricesVO, pricesMO, orders)
 #
-def loadInputs(path, withPacking=False):
+def loadInputs(path, withPackingPrices=False):
 
-    priceListVO, priceListMO = loadPriceLists(path, withPacking)
-    return priceListVO, priceListMO, loadOrders(path)
+    pricesVO, pricesMO = loadPrices(path, withPackingPrices)
+    return pricesVO, pricesMO, loadOrders(path)
 
 
 # test

@@ -9,19 +9,19 @@ import itemkey
 #
 # polozky balneho, pro pripad ze nejsou v ceniku
 #
-packingPriceList= { 
+packingPricesVO= { 
     itemkey.makeItemKey(config.packingFeeCode): {
         "item": config.packingFeeCode,
         "description": "balné < 1 kg",
         "unit": "ks",
-        "price": config.packingPrice,
+        "price": config.packingFeePrice,
         "line": -1
     },
     itemkey.makeItemKey(config.packageCode): {
         "item": config.packageCode,
         "description": "balné - sáček s polepkou",
         "unit": "ks",
-        "price": config.smallBagPrice,
+        "price": config.smallPackagePrice,
         "line": -1,
     }
 }
@@ -132,9 +132,9 @@ def parseLineCsv(fileName, ln, line):
 # nacti cenik - pdfko ulozene jako txt
 # vraci dict: { itemKey: {item, unit, price, description, line}, ... }
 #
-def readPriceList(fileName):
+def readPrices(fileName):
 
-    priceList = {}
+    result = {}
 
     fd = open(fileName, "r", encoding="utf-8")
     text = fd.read()
@@ -173,7 +173,7 @@ def readPriceList(fileName):
                 continue # radka nezacina cislem
 
             # ok, je to format 1
-            pl = parseLineTxt(fileName, ln, lineNoTab)
+            pe = parseLineTxt(fileName, ln, lineNoTab)
 
         else:
             t = line.strip().split(";")
@@ -191,19 +191,19 @@ def readPriceList(fileName):
                     continue # radka nezacina cislem
 
                 # ok, je to format 2
-                pl = parseLineCsv(fileName, ln, line)
+                pe = parseLineCsv(fileName, ln, line)
 
             else: 
                 continue #zda se ze to neni radka ceniku
-        #print "parsed line:", pl
+        #print "parsed line:", pe
 
         # pro zbozi na kusy a kod mensi < 800 zkus zjistit jednotkovou vahu kusu
         unitWeight = None
-        if pl["unit"] == "ks" and \
-                (pl["item"][0] in ("1", "2", "3", "4", "5", "6", "7") or \
-                pl["item"][:4] in ("9999")):
+        if pe["unit"] == "ks" and \
+                (pe["item"][0] in ("1", "2", "3", "4", "5", "6", "7") or \
+                pe["item"][:4] in ("9999")):
             # najdi " XXXg "
-            t = (pl["description"] + " ").split(" ")
+            t = (pe["description"] + " ").split(" ")
             t.reverse() #hledej odzadu
             for w in t:
                 if len(w) > 1 and w[-1] == "g":
@@ -216,7 +216,7 @@ def readPriceList(fileName):
                         pass
             # pokud nenalezeno zkus " XXX g "
             if not unitWeight:
-                t = (pl["description"]).split(" ")
+                t = (pe["description"]).split(" ")
                 t.reverse() #hledej odzadu
                 while len(t) > 1:
                     if t[0] == "g":
@@ -231,27 +231,27 @@ def readPriceList(fileName):
 
 
         if unitWeight != None:
-            pl["unitWeight"] = unitWeight
+            pe["unitWeight"] = unitWeight
 
-        itemKey = itemkey.makeItemKey(pl["item"])
+        itemKey = itemkey.makeItemKey(pe["item"])
         #print "IK:", itemKey
 
-        if itemKey in priceList:
+        if itemKey in result:
             # v ceniku stejna polozka uvedena vicekrat - zkontroluj detaily
-            if priceList[itemKey]["description"] != pl["description"] \
-                    or priceList[itemKey]["unit"] != pl["unit"] \
-                    or priceList[itemKey]["price"] != pl["price"]:
+            if result[itemKey]["description"] != pe["description"] \
+                    or result[itemKey]["unit"] != pe["unit"] \
+                    or result[itemKey]["price"] != pe["price"]:
                 
                 # zkontroluj tuto duplicitu - v ceniku nech jen jednotkove mnozstvi
                 # ERR: duplicitni polozka '523' v ceniku (vo-160616.txt, line 396):
                 # ERR:    old: {'item': u'523', 'price': 437.0, 'line': 395, 'description': u'Earl Grey (1 kg)', 'unit': 'g'}
                 # ERR:    new: {'item': u'523', 'price': 2076.0, 'line': 396, 'description': u'Earl Grey (5 kg)', 'unit': 'g'}
-                #print str(priceList[itemKey])
-                #print str(pl)
+                #print str(result[itemKey])
+                #print str(pe)
 
                 # zkus rozparsovat zavorky na konci msg
                 oldNum = None
-                t = priceList[itemKey]["description"].strip()
+                t = result[itemKey]["description"].strip()
                 if t[-1] == ")":
                     t = t.split("(")
                     if len(t) > 1:
@@ -261,7 +261,7 @@ def readPriceList(fileName):
                         if len(t) > 1:
                             oldNum = int(t[0])
                 newNum = None
-                t = pl["description"].strip()
+                t = pe["description"].strip()
                 if t[-1] == ")":
                     t = t.split("(")
                     if len(t) > 1:
@@ -275,37 +275,38 @@ def readPriceList(fileName):
                     if newNum < oldNum:
                         # novejsi hodnota je nizsi - dej ji do ceniku misto predchozi
                         print("INFO: pouzivam novou cenikovou polozku '%s' '%s' (%s, line %d) namisto predchozi '%s' (%s, line %d)" \
-                                % (itemKey, newTxt, fileName, ln, oldTxt, fileName, priceList[itemKey]["line"]))
-                        priceList[itemKey] = pl #replacni prechozi zaznam
+                                % (itemKey, newTxt, fileName, ln, oldTxt, fileName, result[itemKey]["line"]))
+                        result[itemKey] = pe #replacni prechozi zaznam
                     else:
                         # starsi hodnota je mensi - nech ji tam
                         print("INFO: pouzivam predchozi cenikovou polozku '%s' '%s' (%s, line %d), novou '%s' ignoruju (%s, line %d)" \
-                                % (itemKey, oldTxt, fileName, priceList[itemKey]["line"], newTxt, fileName, ln))
+                                % (itemKey, oldTxt, fileName, result[itemKey]["line"], newTxt, fileName, ln))
                 else:
                     # jsou prilis rozdilne - nedelej nic, bude tam ta prvni
                     print("ERR: duplicitni polozka '%s' v ceniku (%s, line %d):" \
                             "\nERR:    old: %s\nERR:    new: %s" \
-                            % (itemKey, fileName, ln, str(priceList[itemKey]), str(pl)))
+                            % (itemKey, fileName, ln, str(result[itemKey]), str(pe)))
         else:
             # zaloz novou polozku do ceniku
-            priceList[itemKey] = pl
+            result[itemKey] = pe
 
-    return priceList
+    return result
 
 
 #
-# dopln chybejici ceny (na nula) podle jineho ceniku
+# dopln do hlavniho ceniku polozky, ktere jsou jen v druhem ceniku, s nulovou cenou
+# hlavni (VO) cenik pak obsahuje vsechny existujici caje, nulova VO cena = jen MO prodej
 # "teas by amana 9999-*" jsou pouze v MO ceniku
 #
-def fillMissingItems(primaryPriceList, secondaryPriceList):
+def addMissingItems(mainPrices, otherPrices):
 
-    # projdi sekundarni cenik a pokud nenajdes zaznam v primarnim ceniku tak dopln s nulovou cenu
-    for ik in secondaryPriceList:
-        if ik not in primaryPriceList:
-            print("INFO: '%s' pouze v sekundarnim ceniku" % ik)
-            primaryPriceList[ik] = dict(secondaryPriceList[ik]) #independent copy
-            primaryPriceList[ik]["price"] = 0.0
-            primaryPriceList[ik]["line"] = -1
+    # projdi druhy cenik a co chybi v hlavnim, dopln s nulovou cenou
+    for ik in otherPrices:
+        if ik not in mainPrices:
+            print("INFO: '%s' pouze v druhem ceniku" % ik)
+            mainPrices[ik] = dict(otherPrices[ik]) #independent copy
+            mainPrices[ik]["price"] = 0.0
+            mainPrices[ik]["line"] = -1
 
 
 
@@ -314,16 +315,16 @@ if __name__ == "__main__":
 
     import purchase  # az tady: purchase sam importuje tento modul
     d = purchase.getDirFromArgs("Načte VO a MO ceník nákupu a vypíše položky VO ceníku.")
-    priceList, priceListMO = purchase.loadPriceLists(d)
+    pricesVO, pricesMO = purchase.loadPrices(d)
 
     print("==========================================")
 
-    for ik in priceList:
-        print("%s: %s" % (ik, str(priceList[ik])))
-        #print "%s: %s" % (ik, str(priceList[ik]))
+    for ik in pricesVO:
+        print("%s: %s" % (ik, str(pricesVO[ik])))
+        #print "%s: %s" % (ik, str(pricesVO[ik]))
         #print ("%s  price=%.2f  unit=%s  %s" \
-        #        % (ik, priceList[ik]["price"], priceList[ik]["unit"], \
-        #        priceList[ik]["description"]) ).encode("utf-8")
+        #        % (ik, pricesVO[ik]["price"], pricesVO[ik]["unit"], \
+        #        pricesVO[ik]["description"]) ).encode("utf-8")
 
 
 # end.

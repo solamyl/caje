@@ -17,16 +17,16 @@ def estimatePackages(items):
 
         ### setup pro konkretni typ caje
         # (pro VO) max objem maleho pytliku
-        if ik in config.smallBagMaxContent:
-            smallPackMax = config.smallBagMaxContent[ik]
+        if ik in config.smallPackageMaxContent:
+            smallPackageMax = config.smallPackageMaxContent[ik]
         else:
-            smallPackMax = config.smallBagMaxContent["default"]
+            smallPackageMax = config.smallPackageMaxContent["default"]
 
         # (pro VO) max objem velkeho pytliku
-        if ik in config.largeBagMaxContent:
-            largePackMax = config.largeBagMaxContent[ik]
+        if ik in config.largePackageMaxContent:
+            largePackageMax = config.largePackageMaxContent[ik]
         else:
-            largePackMax = config.largeBagMaxContent["default"]
+            largePackageMax = config.largePackageMaxContent["default"]
 
         # bude se caj prodavat za velkoobchodni nebo maloobchodni cenu?
         # nove v baleni mezi VO a MO uz neni rozdil!!
@@ -40,10 +40,10 @@ def estimatePackages(items):
                 ### VO: caje prodavane na vahu
                 q = o["quantity"]
                 while q > 0:
-                    if q >= largePackMax:
-                        pack = {"quantity": largePackMax, "size": "large", "maxLoad": True }
+                    if q >= largePackageMax:
+                        pack = {"quantity": largePackageMax, "size": "large", "maxLoad": True }
                         o["packages"].append(pack)
-                        q = q - largePackMax
+                        q = q - largePackageMax
                     else:
                         pack = {"quantity": q, "size": "small", "maxLoad": False }
                         o["packages"].append(pack)
@@ -75,10 +75,10 @@ import matchorders
 if __name__ == "__main__":
 
     d = purchase.getDirFromArgs("Rozdělení čajů nákupu do pytlíků.")
-    priceListVO, priceListMO, orders = purchase.loadInputs(d)
+    pricesVO, pricesMO, orders = purchase.loadInputs(d)
 
     print("\n============================== zpracovani objednavek ====================================")
-    items = matchorders.matchOrders(orders, priceListVO, priceListMO)
+    items = matchorders.matchOrders(orders, pricesVO, pricesMO)
 
     print("\n============================== estimate baleni ====================================")
     estimatePackages(items)
@@ -105,9 +105,9 @@ if __name__ == "__main__":
             vomo = "maloobchod"
 
         print("== %s - %s (%s, VOprice=%d, quantity=%d%s) ==" \
-                % (ik, items[ik]["priceList"]["description"], \
-                vomo, priceListVO[ik]["price"], \
-                items[ik]["quantity"], priceListVO[ik]["unit"]))
+                % (ik, items[ik]["priceEntry"]["description"], \
+                vomo, pricesVO[ik]["price"], \
+                items[ik]["quantity"], pricesVO[ik]["unit"]))
 
         for o in items[ik]["orders"]:
             #print "   %s" % (str(o))
@@ -117,8 +117,8 @@ if __name__ == "__main__":
 
             if o["unit"] == "g":
                 weight = weight + o["quantity"]
-            elif o["unit"] == "ks" and "unitWeight" in priceListVO[ik]:
-                weight = weight + o["quantity"] * priceListVO[ik]["unitWeight"]
+            elif o["unit"] == "ks" and "unitWeight" in pricesVO[ik]:
+                weight = weight + o["quantity"] * pricesVO[ik]["unitWeight"]
 
                
             if o["unit"] == "vzorek":

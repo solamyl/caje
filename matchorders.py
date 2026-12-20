@@ -9,11 +9,11 @@ import buyprice
 #
 # zpracuj objednavky a matchni je s cenikama
 # orders: { name:[{order1}, ...], name2:[...] }
-# priceListVO/MO: VO a MO ceniky
+# pricesVO/MO: VO a MO ceniky
 #
-# vraci dict: { itemKey:{ wholesale, quantity, priceList:{...}, orders:[{order1}, ...] }, ...}
+# vraci dict: { itemKey:{ wholesale, quantity, priceEntry:{...}, orders:[{order1}, ...] }, ...}
 #
-def matchOrders(orders, priceListVO, priceListMO):
+def matchOrders(orders, pricesVO, pricesMO):
 
     items = {}
 
@@ -27,7 +27,7 @@ def matchOrders(orders, priceListVO, priceListMO):
            ik = itemkey.makeItemKey(o["item"])
 
            # zkontroluj, jestli caj je v ceniku, kdyz ne, tak preskoc
-           if not (ik in priceListVO):
+           if not (ik in pricesVO):
                if o["quantity"] == 0:
                    print("\nWARN: item '%s' nenalezen ve VO ceniku, ale ma nulove mnozstvi:\n" \
                            "WARN: %s" % (ik, o))
@@ -35,7 +35,7 @@ def matchOrders(orders, priceListVO, priceListMO):
                    print("\nERR: item '%s' nenalezen ve VO ceniku:\n" \
                            "ERR: %s" % (ik, o))
                continue
-           elif not (ik in priceListMO):
+           elif not (ik in pricesMO):
                if o["quantity"] == 0:
                    print("\nWARN: item '%s' nenalezen v MO ceniku, ale ve VO je, zaroven nulove mnozstvi:\n" \
                            "WARN: %s" % (ik, o))
@@ -45,35 +45,35 @@ def matchOrders(orders, priceListVO, priceListMO):
                continue
            # otestuj jestli souhlasi jednotky
            elif o["unit"] == "vzorek":
-               if priceListVO[ik]["unit"] != "g":
+               if pricesVO[ik]["unit"] != "g":
                    print("\nWARN: vzorek pro caj prodavany na kusy:\n" \
                            "WARN: objednavka: %s\nWARN: cenik: %s" \
-                           % (o, priceListVO[ik]))
-           elif o["unit"] != priceListVO[ik]["unit"]:
+                           % (o, pricesVO[ik]))
+           elif o["unit"] != pricesVO[ik]["unit"]:
                # rozchazi se jednotky cenik vs. objednavka
                # zkus jestli neni zadane mnozstvi misto kusu
-               if o["unit"] == "g" and priceListVO[ik]["unit"] == "ks" \
-                       and "unitWeight" in priceListVO[ik]:
+               if o["unit"] == "g" and pricesVO[ik]["unit"] == "ks" \
+                       and "unitWeight" in pricesVO[ik]:
                    # zkus gramy prepocitat na ks
-                   if (o["quantity"] % priceListVO[ik]["unitWeight"]) == 0:
+                   if (o["quantity"] % pricesVO[ik]["unitWeight"]) == 0:
                        # povedlo se
-                       o["quantity"] = o["quantity"] // priceListVO[ik]["unitWeight"] # cele cislo: // (v pythonu 3 da / vzdy float, 50 / 50 = 1.0)
-                       o["unit"] = priceListVO[ik]["unit"]
+                       o["quantity"] = o["quantity"] // pricesVO[ik]["unitWeight"] # cele cislo: // (v pythonu 3 da / vzdy float, 50 / 50 = 1.0)
+                       o["unit"] = pricesVO[ik]["unit"]
                    else:
                        print("\nWARN: nedokazu zkonvertovat mnozstvi gramy => kusy\n" \
                                "WARN: objednavka: %s\nWARN: cenik: %s" \
-                               % (o, priceListVO[ik]))
+                               % (o, pricesVO[ik]))
 
                # zkontroluj jestli je vubec nejaky objem
                elif o["quantity"] == 0:
                    # pozadovane mnozstvi je nula => ignoruj
-                   o["unit"] = priceListVO[ik]["unit"]
+                   o["unit"] = pricesVO[ik]["unit"]
  
                # znovu otestuj    
-               if o["unit"] != priceListVO[ik]["unit"]:
+               if o["unit"] != pricesVO[ik]["unit"]:
                    print("\nERR: rozchazi se jednotky v objednavce a VO ceniku:\n" \
                            "ERR: objednavka: %s\nERR: cenik: %s" \
-                           % (o, priceListVO[ik]))
+                           % (o, pricesVO[ik]))
                    continue
 
            if ik in items:
@@ -93,13 +93,13 @@ def matchOrders(orders, priceListVO, priceListMO):
     """# zkontroluj jestli caje jsou v ceniku. kdyz ne, tak vyhod
     # projed vsechny caje z objednavek a zkus je matchnout do ceniku(VO)
     for ik in items.keys():
-        if not ik in priceListVO:
+        if not ik in pricesVO:
             print "ERR: item '%s' nenalezen ve VO ceniku:" % (ik)
             for o in items[ik]["orders"]:
                 print "ERR:    %s" % (o)
             # vyrad objednavku caje z dalsiho zpracovani
             del items[ik]
-        elif not ik in priceListMO:
+        elif not ik in pricesMO:
             print "ERR: item '%s' nalezen ve VO ceniku ale nenalezen v MO ceniku:" % (ik)
             for o in items[ik]["orders"]:
                 print "ERR:    %s" % (o)
@@ -117,19 +117,19 @@ def matchOrders(orders, priceListVO, priceListMO):
         items[ik]["quantity"] = quantity
 
         # rozhodnuti jestli se bude prodavat velkoobchodne nebo maloobchodne
-        vo = buyprice.isWholesale(ik, quantity, priceListVO)
+        vo = buyprice.isWholesale(ik, quantity, pricesVO)
         items[ik]["wholesale"] = vo
 
         # nastav cenik podle VO/MO
         if vo:
-            items[ik]["priceList"] = priceListVO[ik]
+            items[ik]["priceEntry"] = pricesVO[ik]
         else:
-            items[ik]["priceList"] = priceListMO[ik]
+            items[ik]["priceEntry"] = pricesMO[ik]
 
         # zkopiruj rozhodnuti o velkoobchodu a ceniku do objednavkovych polozek
         for o in items[ik]["orders"]:
             o["wholesale"] = vo
-            o["priceList"] = items[ik]["priceList"]
+            o["priceEntry"] = items[ik]["priceEntry"]
 
     return items
 
@@ -142,10 +142,10 @@ import purchase
 if __name__ == "__main__":
 
     d = purchase.getDirFromArgs("Přehled čajů nákupu: co jde do VO, co do MO a kolik chybí do VO.")
-    priceListVO, priceListMO, orders = purchase.loadInputs(d)
+    pricesVO, pricesMO, orders = purchase.loadInputs(d)
 
     print("\n============================== zpracovani ====================================")
-    items = matchOrders(orders, priceListVO, priceListMO)
+    items = matchOrders(orders, pricesVO, pricesMO)
 
     #print items
 
@@ -161,9 +161,9 @@ if __name__ == "__main__":
         #print str(items[ik])
 
         print("== %s - %s (VO=%s, VOprice=%d, quantity=%d%s) ==" \
-                % (ik, items[ik]["priceList"]["description"], \
-                str(items[ik]["wholesale"]), priceListVO[ik]["price"], \
-                items[ik]["quantity"], priceListVO[ik]["unit"]))
+                % (ik, items[ik]["priceEntry"]["description"], \
+                str(items[ik]["wholesale"]), pricesVO[ik]["price"], \
+                items[ik]["quantity"], pricesVO[ik]["unit"]))
 
         for o in items[ik]["orders"]:
             print("   %s" % (str(o)))
@@ -172,8 +172,8 @@ if __name__ == "__main__":
 
             if o["unit"] == "g":
                 weight = weight + o["quantity"]
-            elif o["unit"] == "ks" and "unitWeight" in priceListVO[ik]:
-                weight = weight + o["quantity"] * priceListVO[ik]["unitWeight"]
+            elif o["unit"] == "ks" and "unitWeight" in pricesVO[ik]:
+                weight = weight + o["quantity"] * pricesVO[ik]["unitWeight"]
 
 
  
@@ -189,7 +189,7 @@ if __name__ == "__main__":
                 #kolik chybi na VO
                 items[ik]["missingQuantityForVO"] = 99999 #kvuli MO-only polozkam ceniku
                 for x in (3, 300, 500, 1000):
-                    if buyprice.isWholesale(ik, x, priceListVO):
+                    if buyprice.isWholesale(ik, x, pricesVO):
                         # x obsahuje mnozstvi na VO
                         items[ik]["missingQuantityForVO"] = x - items[ik]["quantity"]
                         break
@@ -198,18 +198,18 @@ if __name__ == "__main__":
     # serad podle objemu
     def sortFnVO(rec):
         q = rec["quantity"]
-        pl = rec["priceList"]
-        if "unitWeight" in pl:
-            q = q * pl["unitWeight"]
+        pe = rec["priceEntry"]
+        if "unitWeight" in pe:
+            q = q * pe["unitWeight"]
         return q
     voItems.sort(key = sortFnVO, reverse = True)
 
     def sortFnMO(rec):
         q = rec["missingQuantityForVO"]
-        pl = rec["priceList"]
-        if "unitWeight" in pl:
-            q = q * pl["unitWeight"]
-        elif pl["unit"] in ("ks", ):
+        pe = rec["priceEntry"]
+        if "unitWeight" in pe:
+            q = q * pe["unitWeight"]
+        elif pe["unit"] in ("ks", ):
             q = q + 100000  # something very big
         return q
     #moItems.sort(key = sortFnMO, reverse = False)
@@ -224,36 +224,36 @@ if __name__ == "__main__":
     print("")
     print("VELKOOBCHOD:")
     for i in voItems:
-        itm = i["priceList"]["item"]
-        if "unitWeight" in i["priceList"]:
-            print("%s: mnozstvi=%d%s (%dg), VOcena=%d Kc - %s" % (itm, i["quantity"], i["priceList"]["unit"],
-                    i["quantity"] * i["priceList"]["unitWeight"],
-                    i["priceList"]["price"], i["priceList"]["description"]))
+        itm = i["priceEntry"]["item"]
+        if "unitWeight" in i["priceEntry"]:
+            print("%s: mnozstvi=%d%s (%dg), VOcena=%d Kc - %s" % (itm, i["quantity"], i["priceEntry"]["unit"],
+                    i["quantity"] * i["priceEntry"]["unitWeight"],
+                    i["priceEntry"]["price"], i["priceEntry"]["description"]))
         else:
-            print("%s: mnozstvi=%d%s, VOcena=%d Kc - %s" % (itm, i["quantity"], i["priceList"]["unit"],
-                    i["priceList"]["price"], i["priceList"]["description"]))
+            print("%s: mnozstvi=%d%s, VOcena=%d Kc - %s" % (itm, i["quantity"], i["priceEntry"]["unit"],
+                    i["priceEntry"]["price"], i["priceEntry"]["description"]))
 
     print("")
     print("MALOOBCHOD:")
     for i in moItems:
         #print i
-        itm = i["priceList"]["item"]
-        if "unitWeight" in i["priceList"]:
+        itm = i["priceEntry"]["item"]
+        if "unitWeight" in i["priceEntry"]:
             print("%s: mnozstvi=%d%s (%dg), chybi na VO=%d%s (%d%%=%dg), VOcena=%d Kc, MOcena=%d Kc - %s" \
-                    % (itm, i["quantity"], i["priceList"]["unit"],
-                    i["quantity"] * i["priceList"]["unitWeight"],
-                    i["missingQuantityForVO"], i["priceList"]["unit"],
+                    % (itm, i["quantity"], i["priceEntry"]["unit"],
+                    i["quantity"] * i["priceEntry"]["unitWeight"],
+                    i["missingQuantityForVO"], i["priceEntry"]["unit"],
                     100.0 * i["missingQuantityForVO"] / (i["missingQuantityForVO"] + i["quantity"]),
-                    i["missingQuantityForVO"] * i["priceList"]["unitWeight"],
-                    priceListVO[itemkey.makeItemKey(itm)]["price"], i["priceList"]["price"],
-                    i["priceList"]["description"]))
+                    i["missingQuantityForVO"] * i["priceEntry"]["unitWeight"],
+                    pricesVO[itemkey.makeItemKey(itm)]["price"], i["priceEntry"]["price"],
+                    i["priceEntry"]["description"]))
         else:
             print("%s: mnozstvi=%d%s, chybi na VO=%d%s (%d%%), VOcena=%d Kc, MOcena=%d Kc - %s" \
-                    % (itm, i["quantity"], i["priceList"]["unit"],
-                    i["missingQuantityForVO"], i["priceList"]["unit"],
+                    % (itm, i["quantity"], i["priceEntry"]["unit"],
+                    i["missingQuantityForVO"], i["priceEntry"]["unit"],
                     100.0 * i["missingQuantityForVO"] / (i["missingQuantityForVO"] + i["quantity"]),
-                    priceListVO[itemkey.makeItemKey(itm)]["price"], i["priceList"]["price"],
-                    i["priceList"]["description"]))
+                    pricesVO[itemkey.makeItemKey(itm)]["price"], i["priceEntry"]["price"],
+                    i["priceEntry"]["description"]))
 
 
     print("\n=====================================================================")

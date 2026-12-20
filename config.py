@@ -8,7 +8,7 @@
 
 """
 # kolik se vejde do maleho pytliku caje
-smallBagMaxContent = {
+smallPackageMaxContent = {
     "default": 100, # default mnozstvi, ostatni jsou vyjimky
     "150": 200, # assam khongea
     "213": 200, # dung ti
@@ -65,7 +65,7 @@ smallBagMaxContent = {
 }
 
 # kolik caje se vejde maximalne do velkeho pytliku
-largeBagMaxContent = {
+largePackageMaxContent = {
     "default": 1000, # default mnozstvi standardni hustota caje
     "270": 500, # pai mu tan
     "323": 1500, # genmaicha
@@ -85,13 +85,13 @@ largeBagMaxContent = {
 
 # kolik se vejde do maleho pytliku caje
 # většinou to sekají po 1 kg
-smallBagMaxContent = {
+smallPackageMaxContent = {
     "default": 1000, # default mnozstvi, ostatni jsou vyjimky
 }
 
 # kolik caje se vejde maximalne do velkeho pytliku
 # viděl jsem i 3-5 kg pytle, které jsou hodně velké
-largeBagMaxContent = {
+largePackageMaxContent = {
     "default": 5000, # default mnozstvi standardni hustota caje
 }
 
@@ -102,16 +102,16 @@ largeBagMaxContent = {
 # (2) cenu pytliku, ktera se plati u kazdeho dalsiho baleni stejneho caje
 
 # balne Kc
-#packingPrice = 48.0
-#packingPrice = 15.0 #dnes nakupujeme levne bez plneho balneho.
-packingPrice = 0.0 #UŽ ASI ZADARMO BEZ BALNEHO???
+#packingFeePrice = 48.0
+#packingFeePrice = 15.0 #dnes nakupujeme levne bez plneho balneho.
+packingFeePrice = 0.0 #UŽ ASI ZADARMO BEZ BALNEHO???
 
 # cena pytliku
-smallBagPrice = 15.0
-#largeBagPrice = packingPrice / 2
-largeBagPrice = 15.0 #zlevnene od listopad 2018
+smallPackagePrice = 15.0
+#largePackagePrice = packingFeePrice / 2
+largePackagePrice = 15.0 #zlevnene od listopad 2018
 
-# kody polozek balneho v ceniku cajovny (pricelist.packingPriceList, buyprice)
+# kody polozek balneho v ceniku cajovny (prices.packingPricesVO, buyprice)
 packingFeeCode = "999 00443"   # balne < 1 kg (plne i polovicni)
 packageCode = "999 000498"     # balne - sacek s polepkou (balicek caje, cca 100 g)
 
@@ -132,11 +132,11 @@ inputFiles = {
 # test
 if __name__ == "__main__":
 
-    print(f"Max obvyklý obsah malého pytlíku: {smallBagMaxContent['default']}g")
-    print(f"Max obvyklý obsah velkého pytlíku: {largeBagMaxContent['default']}g")
-    print(f"Plné balné: {packingPrice} Kč")
-    print(f"Malý pytlík: {smallBagPrice} Kč")
-    print(f"Velký pytlík: {largeBagPrice} Kč")
+    print(f"Max obvyklý obsah malého pytlíku: {smallPackageMaxContent['default']}g")
+    print(f"Max obvyklý obsah velkého pytlíku: {largePackageMaxContent['default']}g")
+    print(f"Plné balné: {packingFeePrice} Kč")
+    print(f"Malý pytlík: {smallPackagePrice} Kč")
+    print(f"Velký pytlík: {largePackagePrice} Kč")
     print(f"Kódy balného: {packingFeeCode}, balíček {packageCode}")
     print(f"Symlink na složku nákupu: {purchaseLink}")
     print(f"Vstupní soubory: {inputFiles}")

@@ -57,23 +57,23 @@ def calculateSellPrices(items):
         if items[ik]["wsLevel"] == 2:
             # vsem ve skupine sniz primerene balne o jedno zdarma
             # rozpocitavat se bude pouze mezi lidma s nejvyssim WS levelem
-            packing = 0.0
-            bags = 0.0
+            packingPrice = 0.0
+            packagePrice = 0.0
             maxlevel = 0
             for o in items[ik]["orders"]:
                 if o["wsLevel"] > maxlevel:
-                    packing = 0.0
-                    bags = 0.0
+                    packingPrice = 0.0
+                    packagePrice = 0.0
                     maxlevel = o["wsLevel"]
                 if o["wsLevel"] == maxlevel:
                     for p in o["packages"]:
-                        packing = packing + p["buy"]["packingPrice"]
-                        bags = bags + p["buy"]["bagPrice"]
+                        packingPrice = packingPrice + p["buy"]["packingPrice"]
+                        packagePrice = packagePrice + p["buy"]["packagePrice"]
             # prepocitej
             for o in items[ik]["orders"]:
                 for p in o["packages"]:
-                    if o["wsLevel"] == maxlevel and bags > 0.0:
-                        p["sell"]["packingPrice"] = p["buy"]["bagPrice"] * packing / bags
+                    if o["wsLevel"] == maxlevel and packagePrice > 0.0:
+                        p["sell"]["packingPrice"] = p["buy"]["packagePrice"] * packingPrice / packagePrice
                     else:
                         p["sell"]["packingPrice"] = p["buy"]["packingPrice"]
 
@@ -81,20 +81,20 @@ def calculateSellPrices(items):
             # bylo balne 48 Kc - rozpoocitej to mezi vsechny lidi podle hmotnosti (jako kdyby to zvysilo cenu caje)
             # cena caje se zvysi o rozdil 48 - cena prvniho (nejvetsiho) pytliku
             # rozpocitavat se bude na vsechny protoze vsichni tezi z lepsi ceny
-            packing = 0.0
-            bags = 0.0
+            packingPrice = 0.0
+            packagePrice = 0.0
             quantity = 0
             for o in items[ik]["orders"]:
                 for p in o["packages"]:
-                    packing = packing + p["buy"]["packingPrice"]
-                    bags = bags + p["buy"]["bagPrice"]
+                    packingPrice = packingPrice + p["buy"]["packingPrice"]
+                    packagePrice = packagePrice + p["buy"]["packagePrice"]
                     if p["quantity"] != "vzorek":
                         quantity = quantity + p["quantity"]
             # prepocitej
             for o in items[ik]["orders"]:
                 for p in o["packages"]:
                     if p["quantity"] != "vzorek":
-                        p["sell"]["packingPrice"] = p["buy"]["bagPrice"] + (packing - bags) * p["quantity"] / quantity
+                        p["sell"]["packingPrice"] = p["buy"]["packagePrice"] + (packingPrice - packagePrice) * p["quantity"] / quantity
                     else:
                         p["sell"]["packingPrice"] = p["buy"]["packingPrice"]
 
@@ -148,10 +148,10 @@ def calculateSellPrices(items):
                 # objednavka je vzorek nebo nulovy objem
                 # nastav pro info do unitPrice cenikovou cenu, aby bylo videt jak drahy je to caj
                 # VO cena bude spravne, ale pokud pujde o MO, tak nebude aplikovana 20% sleva!!!
-                if o["priceList"]["unit"] == "g":
-                    total["unitPrice"] = o["priceList"]["price"] / 10.0 #cena za 100g
+                if o["priceEntry"]["unit"] == "g":
+                    total["unitPrice"] = o["priceEntry"]["price"] / 10.0 #cena za 100g
                 else:
-                    total["unitPrice"] = o["priceList"]["price"] #cena za 1 ks
+                    total["unitPrice"] = o["priceEntry"]["price"] #cena za 1 ks
 
             # sum
             total["totalPrice"] = total["sellPrice"] + total["packingPrice"] + total["extraPrice"]
@@ -174,10 +174,10 @@ import buyprice
 if __name__ == "__main__":
 
     d = purchase.getDirFromArgs("Prodejní ceny čajů nákupu pro kupující.")
-    priceListVO, priceListMO, orders = purchase.loadInputs(d, withPacking=True)
+    pricesVO, pricesMO, orders = purchase.loadInputs(d, withPackingPrices=True)
 
     print("\n============================== zpracovani objednavek ====================================")
-    items = matchorders.matchOrders(orders, priceListVO, priceListMO)
+    items = matchorders.matchOrders(orders, pricesVO, pricesMO)
 
     print("\n============================== estimate baleni ====================================")
     packages.estimatePackages(items)
@@ -211,9 +211,9 @@ if __name__ == "__main__":
             vomo = "VELKOOBCHOD"
 
         print("== %s - %s (%s, VOprice=%d, quantity=%d%s) ==" \
-                % (ik, items[ik]["priceList"]["description"], \
-                vomo, priceListVO[ik]["price"], \
-                items[ik]["quantity"], priceListVO[ik]["unit"]))
+                % (ik, items[ik]["priceEntry"]["description"], \
+                vomo, pricesVO[ik]["price"], \
+                items[ik]["quantity"], pricesVO[ik]["unit"]))
 
         for o in items[ik]["orders"]:
 
@@ -227,8 +227,8 @@ if __name__ == "__main__":
 
             if o["unit"] == "g":
                 s["weight"] = s["weight"] + o["quantity"]
-            elif o["unit"] == "ks" and "unitWeight" in priceListVO[ik]:
-                s["weight"] = s["weight"] + o["quantity"] * priceListVO[ik]["unitWeight"]
+            elif o["unit"] == "ks" and "unitWeight" in pricesVO[ik]:
+                s["weight"] = s["weight"] + o["quantity"] * pricesVO[ik]["unitWeight"]
 
 
             # napis pro VO level

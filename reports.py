@@ -17,10 +17,10 @@ import billing
 if __name__ == "__main__":
 
     d = purchase.getDirFromArgs("Přehledy nákupu pro objednávku v čajovně: čaje ve VO a MO, platby, distribuční uzly.")
-    priceListVO, priceListMO, orders = purchase.loadInputs(d, withPacking=True)
+    pricesVO, pricesMO, orders = purchase.loadInputs(d, withPackingPrices=True)
 
     print("\n============================== zpracovani objednavek ====================================")
-    items = matchorders.matchOrders(orders, priceListVO, priceListMO)
+    items = matchorders.matchOrders(orders, pricesVO, pricesMO)
 
     print("\n============================== estimate baleni ====================================")
     packages.estimatePackages(items)
@@ -32,7 +32,7 @@ if __name__ == "__main__":
     sellprice.calculateSellPrices(items)
 
     print("\n============================== secteni objednavek kazdeho cloveka ====================================")
-    buyers = billing.sumOrders(orders, purchase.getDate(d))
+    buyers = billing.calculateBuyerBills(orders, purchase.getDate(d))
 
 
     print("\n============================== vypis vysledku ====================================")
@@ -58,7 +58,7 @@ if __name__ == "__main__":
                         listPrice = listPrice + p["buy"]["listPrice"]
                         buyPrice = buyPrice + p["buy"]["buyPrice"]
                 print("%s:  %d%s,  %.2f Kč,  %.2f Kč" \
-                        % (ik, items[ik]["quantity"], items[ik]["priceList"]["unit"],
+                        % (ik, items[ik]["quantity"], items[ik]["priceEntry"]["unit"],
                         listPrice, buyPrice))
                 print()
 

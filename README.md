@@ -62,7 +62,7 @@ tools/check_cenik.py                 # kontrola MO ceníku podle webu čajovny (
 `billing.py` postupně spustí celý řetězec (složku nákupu a vstupní
 soubory najde `purchase.py`):
 
-1. `pricelist.py` – načtení VO a MO ceníků
+1. `prices.py` – načtení VO a MO ceníků
 2. `orders.py` – načtení objednávek
 3. `matchorders.py` – spárování s ceníky, rozhodnutí VO/MO podle celkového množství čaje
 4. `packages.py` – rozdělení do pytlíků
@@ -85,7 +85,7 @@ soubory najde `purchase.py`):
 ## Zaokrouhlení
 
 - Výsledná cena za kupujícího se zaokrouhluje na **celé desetikoruny
-  dolů** (`billing.py`, funkce `sumOrders`, klíč `totalPriceRounded`).
+  dolů** (`billing.py`, funkce `calculateBuyerBills`, klíč `totalPriceRounded`).
   Zakomentované jsou tam i varianty „na koruny postaru“ a „na koruny
   dolů“. Zaokrouhlená cena má smysl jen za celého kupujícího, ne zvlášť
   za jeho VO a MO část.
@@ -163,16 +163,6 @@ tools/check_cenik.py --uloz      # stažené csv navíc uloží do složky náku
   dokumentů slepených za sebou; lépe jeden soubor na kupujícího a přehled
   `index.html`, nebo aspoň jeden platný dokument se sekcemi.
 - **Vzory v `example/`** – přidat ukázkový ceník a objednávku (zatím je tam jen `account.py`).
-- **Přejmenovat `pricelist.py` na `prices.py`** – v samostatném commitu,
-  i s funkcemi a proměnnými, ať se nepletou `priceList` a `listPrice`:
-  `readPriceList` → `prices.read`, `loadPriceLists` → `loadPrices`,
-  `priceListVO`/`MO` → `pricesVO`/`MO`, klíč `"priceList"` (položka ceníku
-  u objednávky, i v šablonách) → `"priceEntry"`; pole `listPrice` zůstává.
-- **Přejmenovat pytlíky na balíčky** – v samostatném commitu, ať názvy
-  ladí s `packages.py` a `config.packageCode`: `smallBagPrice`,
-  `largeBagPrice`, `smallBagMaxContent`, `largeBagMaxContent` →
-  `smallPackage…`/`largePackage…`; zvážit i klíč `"bagPrice"` a proměnnou
-  `bags` v `buyprice.py` a `sellprice.py` (ne `packages` – to je modul).
 - **Přidat do repa i další pomocné skripty z Windows** – skripty
   k rozesílání a kontrole (`vyuctovani_mail.py`, `kontrola_dokladu.py`,
   `vyprodano_docx.py`, `reports_na_kopii.sh`, sestavení adresáře

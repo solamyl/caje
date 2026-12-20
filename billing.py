@@ -50,7 +50,7 @@ def personName(name):
 # { jmeno: {name, weight, totalPrice, listPrice, buyPrice, sellPrice, packingPrice, extraPrice, orders:[{}, ...]}, ... }
 # purchaseDate: datum nakupu pro variabilni symbol (purchase.getDate)
 #
-def sumOrders(orders, purchaseDate):
+def calculateBuyerBills(orders, purchaseDate):
 
     print("VS konci %s (RRMM z data nakupu %s)" % (vsSuffix(purchaseDate), purchaseDate.strftime("%d.%m.%Y")))
     result = {}
@@ -90,9 +90,9 @@ def sumOrders(orders, purchaseDate):
             if o["unit"] == "g":
                 res["total"]["weight"] = res["total"]["weight"] + o["quantity"]
                 res[vomo]["weight"] = res[vomo]["weight"] + o["quantity"]
-            elif o["unit"] == "ks" and "unitWeight" in o["priceList"]:
-                res["total"]["weight"] = res["total"]["weight"] + o["quantity"] * o["priceList"]["unitWeight"]
-                res[vomo]["weight"] = res[vomo]["weight"] + o["quantity"] * o["priceList"]["unitWeight"]
+            elif o["unit"] == "ks" and "unitWeight" in o["priceEntry"]:
+                res["total"]["weight"] = res["total"]["weight"] + o["quantity"] * o["priceEntry"]["unitWeight"]
+                res[vomo]["weight"] = res[vomo]["weight"] + o["quantity"] * o["priceEntry"]["unitWeight"]
 
             # secti polozky ze sellTotal
             for x in ("totalPrice", "sellPrice", "packingPrice", "extraPrice"):
@@ -168,8 +168,8 @@ def renderOutput(buyers, template):
 
         # vytvor nice polozky pro baleni a balne
         for o in b["orders"]:
-            pack = {}
-            packing = {}
+            packageCounts = {}
+            packingPriceCounts = {}
             #print ""
             #print "ORDER:", o
             if not "packages" in o:
@@ -177,7 +177,7 @@ def renderOutput(buyers, template):
                         "ERR: %s" % (o["item"], o))
 
                 o["comment"] = o["comment"] + "*** ČAJ NENALEZEN V CENÍKU ***"
-                o["priceList"] = { "item": o["item"],
+                o["priceEntry"] = { "item": o["item"],
                          "price": 0.0,
                          "line": o["line"],
                          "description": o["description"],
@@ -189,38 +189,38 @@ def renderOutput(buyers, template):
                          "extraPrice": 0.0 }
             else:
                 for p in o["packages"]:
-                    pack[p["quantity"]] = pack.get(p["quantity"], 0) + 1
-                    packing[p["sell"]["packingPrice"]] = packing.get(p["sell"]["packingPrice"], 0) + 1
+                    packageCounts[p["quantity"]] = packageCounts.get(p["quantity"], 0) + 1
+                    packingPriceCounts[p["sell"]["packingPrice"]] = packingPriceCounts.get(p["sell"]["packingPrice"], 0) + 1
 
                 if o["sellTotal"]["extraPrice"] > 0.0:
-                    packing[o["sellTotal"]["extraPrice"]] = packing.get(o["sellTotal"]["extraPrice"], 0) + 1
+                    packingPriceCounts[o["sellTotal"]["extraPrice"]] = packingPriceCounts.get(o["sellTotal"]["extraPrice"], 0) + 1
 
             # nice pack
             t = ""
-            keys = list(pack.keys())
+            keys = list(packageCounts.keys())
             keys.sort(reverse = True)
             for i in keys:
                 if len(t) > 0:
                     t = t + ", "
                 if i == "vzorek":
-                    t = t + "%dx%s" % (pack[i], i)
+                    t = t + "%dx%s" % (packageCounts[i], i)
                 else:
-                    t = t + "%dx%d%s" % (pack[i], i, o["unit"])
+                    t = t + "%dx%d%s" % (packageCounts[i], i, o["unit"])
             o["nicePackages"] = t
 
             # nice packingprice
             t = ""
-            keys = list(packing.keys())
+            keys = list(packingPriceCounts.keys())
             keys.sort(reverse = True)
             for i in keys:
                 if i == 0.0:
                     continue #preskoc nulove polozky
                 if len(t) > 0:
                     t = t + ", "
-                if packing[i] == 1:
+                if packingPriceCounts[i] == 1:
                     t = t + "%.2f" % (i) #zjednodusene
                 else: 
-                    t = t + "%dx%.2f" % (packing[i], i)
+                    t = t + "%dx%.2f" % (packingPriceCounts[i], i)
             o["nicePackingPrice"] = t
 
             # sort key
@@ -261,10 +261,10 @@ import sellprice
 if __name__ == "__main__":
 
     d = purchase.getDirFromArgs("Vyúčtování nákupu: billing-output.html a mo-labels-output.txt zapíše do složky nákupu, průběh a součty vypíše na standardní výstup.")
-    priceListVO, priceListMO, orders = purchase.loadInputs(d, withPacking=True)
+    pricesVO, pricesMO, orders = purchase.loadInputs(d, withPackingPrices=True)
 
     print("\n============================== zpracovani objednavek ====================================")
-    items = matchorders.matchOrders(orders, priceListVO, priceListMO)
+    items = matchorders.matchOrders(orders, pricesVO, pricesMO)
 
     print("\n============================== estimate baleni ====================================")
     packages.estimatePackages(items)
@@ -276,7 +276,9 @@ if __name__ == "__main__":
     sellprice.calculateSellPrices(items)
 
     print("\n============================== secteni objednavek kazdeho cloveka ====================================")
-    buyers = sumOrders(orders, purchase.getDate(d))
+    # orders a items sdili stejne dicty objednavek (matchOrders je do items nekopiruje),
+    # takze vysledky predchozich kroku nad items (packages, buy, sell, sellTotal) jsou i v orders
+    buyers = calculateBuyerBills(orders, purchase.getDate(d))
 
 
     print("\n============================== vypis vysledku ====================================")
@@ -332,7 +334,7 @@ if __name__ == "__main__":
             print("    %s - %d%s - %s - cena:%.2f - caj:%.2f, balne:%.2f, extra:%.2f - %s" \
                     % (o["item"], o["quantity"], o["unit"], vomo, o["sellTotal"]["totalPrice"], \
                     o["sellTotal"]["sellPrice"], o["sellTotal"]["packingPrice"], o["sellTotal"]["extraPrice"], \
-                    o["priceList"]["description"]))
+                    o["priceEntry"]["description"]))
 
         # pricti do celkove statistiky 
         for i in ("vo", "mo"):

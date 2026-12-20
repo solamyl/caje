@@ -135,6 +135,8 @@ def readOrders(fileName):
         t = quantityTxt.lower().strip().split(" ", 1)
         if len(t) == 1:
             if t[0] == "vzorek":
+                # mnozstvi zamerne 0: matchorders a buyprice scitaji quantity bez ohledu
+                # na jednotku (objem pro VO/MO a balne), vzorek do objemu nesmi pridat nic
                 quantity = 0
                 unit = "vzorek"
             else:

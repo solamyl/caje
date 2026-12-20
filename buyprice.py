@@ -5,17 +5,17 @@
 import config
 import itemkey
 import packages
-import pricelist
+import prices
 import util
 
 
 #
 # rozhodnuti o jestli se bude prodavat za VO ceny
 # quantity: mnozstvi caje <int>
-# priceListVOEntry: cenikova polozka caje z VO CENIKU!! <dict>
+# priceEntryVO: cenikova polozka caje z VO CENIKU!! <dict>
 # vraci: 0=MO, 1=VO s balnym, 2=VO bez balneho
 #
-def getWholesaleLevel(quantity, priceListVOEntry):
+def decideWholesaleLevel(quantity, priceEntryVO):
 
     #
     # Čaje v cenách do 370 Kč/kg lze objednat v minimálním množství 1 kg.
@@ -31,7 +31,7 @@ def getWholesaleLevel(quantity, priceListVOEntry):
     vo = 0 #false by default
 
     # pokud je VO cena nula a MO je nenula => je to pouze MO prodej (porcovane puehry)
-    if priceListVOEntry["price"] == 0.0:
+    if priceEntryVO["price"] == 0.0:
         pass #pouze maloobchod
 
     # caje "teas by amana" (kod 9999-*)  se prodavaji pouze na kusy v MO a maji pouze MO cenu
@@ -39,15 +39,15 @@ def getWholesaleLevel(quantity, priceListVOEntry):
     
 
     # prodej na kusy
-    elif priceListVOEntry["unit"] in ("ks", "bal"):
+    elif priceEntryVO["unit"] in ("ks", "bal"):
         if quantity >= 3:
             vo = 2
 
     # prodej na vahu
-    elif priceListVOEntry["unit"] == "g":
+    elif priceEntryVO["unit"] == "g":
 
         # pokud je rostliny caj - kod 600-749
-        if priceListVOEntry["item"][:2] in ("60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74"):
+        if priceEntryVO["item"][:2] in ("60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74"):
             # rostliny caj - VO pouze od 1 kg
             if quantity >= 1000:
                 vo = 2
@@ -55,16 +55,16 @@ def getWholesaleLevel(quantity, priceListVOEntry):
         else:
             # opravdovy caj
             # podle posledni objednavky to empiricky vypada ze VO zacina tolerantne uz od ceny 1497 Kc
-            if priceListVOEntry["price"] >= 1497.0: #1500.0:
+            if priceEntryVO["price"] >= 1497.0: #1500.0:
                 if quantity >= 300:
                     vo = 2
 
             # jsou k nam tolerantni :-)
-            elif priceListVOEntry["price"] >= 997.0: #1000.0:
+            elif priceEntryVO["price"] >= 997.0: #1000.0:
                 if quantity >= 500:
                     vo = 2
 
-            elif priceListVOEntry["price"] >= 370.0:
+            elif priceEntryVO["price"] >= 370.0:
                 # <1kg je balne 48, >=1kg bez balneho
                 # jsou k nam velmi tolerantni i na vaze
                 if quantity >= 900: #1000:
@@ -83,31 +83,15 @@ def getWholesaleLevel(quantity, priceListVOEntry):
 # rozhodnuti jestli se caj bude prodavat za velkoobchodni nebo maloobchodni cenu
 # itemKey: cislo caje <string>
 # quantity: mnozstvi caje <int>
-# priceListVO: velkoobchodni cenik <dict>
+# pricesVO: velkoobchodni cenik <dict>
 #
 # vraci: True=velkoobchod, False=maloobchod
 #
-def isWholesale(itemKey, quantity, priceListVO):
+def isWholesale(itemKey, quantity, pricesVO):
 
-    if getWholesaleLevel(quantity, priceListVO[itemKey]) > 0:
+    if decideWholesaleLevel(quantity, pricesVO[itemKey]) > 0:
         return True
     return False
-
-
-#
-# zjisteni jestli se bude platit balne 48 kc
-# itemKey: cislo caje <string>
-# quantity: mnozstvi caje <int>
-# priceListVO: velkoobchodni cenik <dict>
-#
-# vraci: velikost balneho <float>
-# 
-def getPackingPrice(itemKey, quantity, priceListVO):
-
-    # plati se jen pro VO caje v cenách od 370 Kč do 1.000 Kč/kg a hmotnost mensi nez 1kg
-    if getWholesaleLevel(quantity, priceListVO[itemKey]) == 1:
-        return config.packingPrice
-    return 0.0
 
 
 #
@@ -128,10 +112,10 @@ def calculateBuyPrices(items):
         # wsLevel: 0=MO, 1=ano balne 48 Kc (VO), 2=cisty VO bez balneho
         # plati se jen pro VO caje v cenách od 370 Kč do 1.000 Kč/kg a hmotnost mensi nez 1kg
         if items[ik]["wholesale"]:
-            items[ik]["wsLevel"] = getWholesaleLevel(items[ik]["quantity"], items[ik]["priceList"])
-            if items[ik]["priceList"]["unit"] == "g":
+            items[ik]["wsLevel"] = decideWholesaleLevel(items[ik]["quantity"], items[ik]["priceEntry"])
+            if items[ik]["priceEntry"]["unit"] == "g":
                 if items[ik]["wsLevel"] == 1:
-                    firstPackingPrice = config.packingPrice
+                    firstPackingPrice = config.packingFeePrice
                 else:
                     firstPackingPrice = 0.0
                 #print "FPP", firstPackingPrice
@@ -150,8 +134,8 @@ def calculateBuyPrices(items):
             # nastav wholesaleLevel pro pozdejsi rozuctovani balneho
             if items[ik]["wholesale"]:
                 # nastav wholesale level ne podle baliku, ale podle toho kolik kupujici dohromady objednava
-                #o["wsLevel"] = getWholesaleLevel(o["quantity"], items[ik]["priceList"])
-                o["wsLevel"] = getWholesaleLevel(buyerQuantity, items[ik]["priceList"])
+                #o["wsLevel"] = decideWholesaleLevel(o["quantity"], items[ik]["priceEntry"])
+                o["wsLevel"] = decideWholesaleLevel(buyerQuantity, items[ik]["priceEntry"])
             else:
                 o["wsLevel"] = 0 #neni k dispozici VO cenik
             #print "O, buyerQuantity, wsLevel:", o, buyerQuantity, wsLevel
@@ -160,7 +144,7 @@ def calculateBuyPrices(items):
             for p in o["packages"]:
                 if o["unit"] == "vzorek":
                     buy = { "listPrice": 0.0,
-                            "bagPrice": 0.0,
+                            "packagePrice": 0.0,
                             "packingPrice": 0.0 }
                     
                 else:
@@ -172,11 +156,11 @@ def calculateBuyPrices(items):
                         # cenotvorba se lisi VO/MO
                         if items[ik]["wholesale"]:
                             # velkoobchod
-                            buy = { "listPrice": items[ik]["priceList"]["price"] * q / 1000.0 } #cenik je v kg
+                            buy = { "listPrice": items[ik]["priceEntry"]["price"] * q / 1000.0 } #cenik je v kg
                             if p["size"] == "large":
-                                buy["bagPrice"] = config.largeBagPrice
+                                buy["packagePrice"] = config.largePackagePrice
                             elif p["size"] == "small":
-                                buy["bagPrice"] = config.smallBagPrice
+                                buy["packagePrice"] = config.smallPackagePrice
 
                             # nastav balne
                             if firstPackingPrice != None:
@@ -192,25 +176,25 @@ def calculateBuyPrices(items):
                                 #if q < buyerQuantity and "maxLoad" in p and p["maxLoad"]:
                                 #    buy["packingPrice"] = 0.0
                                 #else:
-                                #    buy["packingPrice"] = buy["bagPrice"]
+                                #    buy["packingPrice"] = buy["packagePrice"]
                                 #
                                 # NEVYDRZELO
-                                buy["packingPrice"] = buy["bagPrice"]
+                                buy["packingPrice"] = buy["packagePrice"]
 
                         else:
                             # maloobchod, MO cenik plati od 100g vyse. pokud se kupuje 50g, pripocitava se 12 kc navic
                             # tvorba ceny plati pro celkovy objem caje, ne podle toho jak je nasekane do pytliku
-                            buy = { "listPrice": items[ik]["priceList"]["price"] * q / 1000.0, #cenik je v kg
-                                    "bagPrice": 0.0,
+                            buy = { "listPrice": items[ik]["priceEntry"]["price"] * q / 1000.0, #cenik je v kg
+                                    "packagePrice": 0.0,
                                     "packingPrice": 0.0 }
                             
                             ### @@@@ POZOR OBSOLETE KÓD S RŮZNOU CENOU PRO RŮZNÉ PYTLÍKY !!!!!
                             """
-                            if o["quantity"] < config.smallBagMaxContent["default"] / 2:
+                            if o["quantity"] < config.smallPackageMaxContent["default"] / 2:
                                 # (test<50g) 10g baleni ma 20 Kc fee, ale to nepouzivame
                                 # listprice zaokrouhlit na cele kc
                                 buy["listPrice"] = round(buy["listPrice"]) + 20.0
-                            elif o["quantity"] < config.smallBagMaxContent["default"]:
+                            elif o["quantity"] < config.smallPackageMaxContent["default"]:
                                 # (test<100g) 50g baleni ma navic 12 Kc fee a listprice zaokrouhlena na cele Kc
                                 buy["listPrice"] = round(buy["listPrice"]) + 12.0
                             """
@@ -225,8 +209,8 @@ def calculateBuyPrices(items):
 
                     else:
                         # prodej na kusy
-                        buy = { "listPrice": items[ik]["priceList"]["price"] * q,
-                                "bagPrice": 0.0,
+                        buy = { "listPrice": items[ik]["priceEntry"]["price"] * q,
+                                "packagePrice": 0.0,
                                 "packingPrice": 0.0 }
 
                 # pridej info o nakupnich cenach k package
@@ -246,20 +230,20 @@ def calculateBuyPrices(items):
     # config.packageCode (999 000498) - balne - sacek s polepkou - 15 kc
     print("packingCount{(cena: počet),}:", packingCount)
 
-    q1 = packingCount.get(config.packingPrice, 0)
-    q2 = packingCount.get(config.packingPrice / 2.0, 0) / 2.0 #prepocti na cela balna
-    if q1 > 0 and config.packingPrice == config.smallBagPrice:
+    q1 = packingCount.get(config.packingFeePrice, 0)
+    q2 = packingCount.get(config.packingFeePrice / 2.0, 0) / 2.0 #prepocti na cela balna
+    if q1 > 0 and config.packingFeePrice == config.smallPackagePrice:
         q1 = 0
-    if q2 > 0 and config.packingPrice / 2.0 == config.smallBagPrice:
+    if q2 > 0 and config.packingFeePrice / 2.0 == config.smallPackagePrice:
         q2 = 0
     if q1 > 0 or q2 > 0:
         ik = itemkey.makeItemKey(config.packingFeeCode)
-        pl = pricelist.packingPriceList[ik]
+        pe = prices.packingPricesVO[ik]
         items[ik] = {
                 "wholesale": True,
                 "wsLevel": 2,
                 "quantity": q1 + q2,
-                "priceList": pl,
+                "priceEntry": pe,
                 "orders": [],
             }
     # "package" pro cele balne
@@ -267,75 +251,75 @@ def calculateBuyPrices(items):
         items[ik]["orders"].append( {
                 "line": -1,
                 "lineId": "",
-                "name": pl["description"],
-                "item": pl["item"],
-                "description": pl["description"],
+                "name": pe["description"],
+                "item": pe["item"],
+                "description": pe["description"],
                 "quantity": q1,
-                "unit": pl["unit"],
+                "unit": pe["unit"],
                 "wholesale": True,
                 "wsLevel": 2,
-                "priceList": pl,
+                "priceEntry": pe,
                 "packages": [ {
                     "quantity": q1,
                     "size": "",
                     "buy": {
-                        "listPrice": q1 * pl["price"],
-                        "bagPrice": 0.0,
+                        "listPrice": q1 * pe["price"],
+                        "packagePrice": 0.0,
                         "packingPrice": 0.0,
                     },
                 }, ],
             } )
     # "package" pro polovicni balne
     if q2 > 0:
-        desc2 = "poloviční %s (%dx)" % (pl["description"], packingCount[config.largeBagPrice])
+        desc2 = "poloviční %s (%dx)" % (pe["description"], packingCount[config.largePackagePrice])
         items[ik]["orders"].append( {
                 "line": -1,
                 "lineId": "",
                 "name": desc2,
-                "item": pl["item"],
+                "item": pe["item"],
                 "description": desc2,
                 "quantity": q2,
-                "unit": pl["unit"],
+                "unit": pe["unit"],
                 "wholesale": True,
                 "wsLevel": 2,
-                "priceList": pl,
+                "priceEntry": pe,
                 "packages": [ {
                     "quantity": q2,
                     "size": "",
                     "buy": {
-                        "listPrice": q2 * pl["price"],
-                        "bagPrice": 0.0,
+                        "listPrice": q2 * pe["price"],
+                        "packagePrice": 0.0,
                         "packingPrice": 0.0,
                     },
                 }, ],
             } )
 
-    q1 = packingCount.get(config.smallBagPrice, 0)
+    q1 = packingCount.get(config.smallPackagePrice, 0)
     if q1 > 0:
         ik = itemkey.makeItemKey(config.packageCode)
-        pl = pricelist.packingPriceList[ik]
+        pe = prices.packingPricesVO[ik]
         items[ik] = {
                 "wholesale": True,
                 "wsLevel": 2,
                 "quantity": q1,
-                "priceList": pl,
+                "priceEntry": pe,
                 "orders": [ {
                     "line": -1,
                     "lineId": "",
-                    "name": pl["description"],
-                    "item": pl["item"],
-                    "description": pl["description"],
+                    "name": pe["description"],
+                    "item": pe["item"],
+                    "description": pe["description"],
                     "quantity": q1,
-                    "unit": pl["unit"],
+                    "unit": pe["unit"],
                     "wholesale": True,
                     "wsLevel": 2,
-                    "priceList": pl,
+                    "priceEntry": pe,
                     "packages": [ {
                         "quantity": q1,
                         "size": "",
                         "buy": {
-                            "listPrice": q1 * pl["price"],
-                            "bagPrice": 0.0,
+                            "listPrice": q1 * pe["price"],
+                            "packagePrice": 0.0,
                             "packingPrice": 0.0,
                         },
                     }, ],
@@ -396,10 +380,10 @@ import purchase
 if __name__ == "__main__":
 
     d = purchase.getDirFromArgs("Nákupní ceny čajů nákupu (VO/MO, slevy, balné).")
-    priceListVO, priceListMO, orders = purchase.loadInputs(d, withPacking=True)
+    pricesVO, pricesMO, orders = purchase.loadInputs(d, withPackingPrices=True)
 
     print("\n============================== zpracovani objednavek ====================================")
-    items = matchorders.matchOrders(orders, priceListVO, priceListMO)
+    items = matchorders.matchOrders(orders, pricesVO, pricesMO)
 
     print("\n============================== estimate baleni ====================================")
     packages.estimatePackages(items)
@@ -432,9 +416,9 @@ if __name__ == "__main__":
 
 
         print("== %s - %s (%s, VOprice=%d, quantity=%d%s) ==" \
-                % (ik, items[ik]["priceList"]["description"], \
-                vomo, priceListVO[ik]["price"], \
-                items[ik]["quantity"], priceListVO[ik]["unit"]))
+                % (ik, items[ik]["priceEntry"]["description"], \
+                vomo, pricesVO[ik]["price"], \
+                items[ik]["quantity"], pricesVO[ik]["unit"]))
 
         for o in items[ik]["orders"]:
 
@@ -448,8 +432,8 @@ if __name__ == "__main__":
 
             if o["unit"] == "g":
                 s["weight"] = s["weight"] + o["quantity"]
-            elif o["unit"] == "ks" and "unitWeight" in o["priceList"]:
-                s["weight"] = s["weight"] + o["quantity"] * o["priceList"]["unitWeight"]
+            elif o["unit"] == "ks" and "unitWeight" in o["priceEntry"]:
+                s["weight"] = s["weight"] + o["quantity"] * o["priceEntry"]["unitWeight"]
 
             # napis pro VO level
             if o["wsLevel"] == 0:
