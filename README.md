@@ -185,10 +185,30 @@ tools/check_objednavka.py --prah 0.6         # přísnější (výchozí 0.5)
   kupujících). Repo je veřejné:
   předtím z nich odstranit osobní údaje (adresy, jména, číslo účtu)
   a cesty specifické pro Windows.
-- **Zkontrolovat výpočet nákupních cen proti faktuře** – porovnat ceny
-  po položkách z `buyprice.py` s fakturami čajovny (VO a MO doklad
-  `ZAK…FINAL.pdf`) a najít případné rozdíly (zaokrouhlení, slevy, balné,
-  sáčky).
+- **Změnit rozpočítávání sáčků (999-498) a `packagePrice`** – podle
+  faktury 20261023 čajovna účtuje 1 sáček za každý VO řádek
+  čaj × kupující pod 1 kg (bez ohledu na počet pytlíků, první sáček druhu
+  není zdarma). `buyprice.py` počítá sáček za každý pytlík
+  z `packages.estimatePackages` kromě prvního u každého druhu.
+  Celkový rozdíl je malý (-335 Kč), ale jinak se rozdělí mezi lidi
+  (62 řádků bez sáčku, 47 s více sáčky).
+
+  | varianta (VO, 116 druhů, nákup 20261023) | sáčků | faktura |
+  |---|---|---|
+  | staré pravidlo na řádky faktury (řádky − 1 za druh) | 185–218 | 294 |
+  | **současná metoda** `buyprice.py` (po pytlících, 1. pytlík druhu zdarma) | 317 | 294 |
+  | **pravděpodobně správná:** 1 sáček na řádek čaj × kupující pod 1 kg | 293 | 294 |
+  | 1 sáček na řádek se zbytkem pod celé kg (i nad 1 kg) | 302 | 294 |
+
+  Rozdíly současné metody proti „1 sáček na řádek pod 1 kg“ (114 řádků čaj × kupující):
+  - **více pytlíků téhož čaje** (38 řádků, +): čaj ve více řádcích objednávky
+    nebo rozdělený do více pytlíků → sáček za každý pytlík, čajovna jen 1;
+  - **1 kg a více** (15 řádků, +): u celých kil a velkých množství účtuje sáček
+    za další pytlíky, čajovna nic (nejisté: nad 1 kg se zbytkem, např. 1,5 kg);
+  - **první pytlík druhu zdarma** (61 řádků, −): jediný pytlík do 600 g,
+    který vyšel jako první u daného čaje → 0 sáčků, čajovna 1.
+
+  Celkem +92 − 61 = +31 sáčků.
 - **Rozlišovat velká balení v ceníku** – u extra velkých množství
   (např. někdo kupuje 10 kg maté) rozlišovat položky ceníku podle
   balení (1 kg), (5 kg) apod.
